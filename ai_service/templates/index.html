@@ -1,0 +1,808 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CoworkAI · Reservas inteligentes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f6f7fb; --card:#fff; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --soft:#f1f5f9;
+    --brand:#2563eb; --brand-d:#1d4ed8; --brand-soft:#eff6ff;
+    --ok:#047857; --ok-soft:#ecfdf5; --ok-line:#a7f3d0;
+    --warn:#b45309; --warn-soft:#fffbeb; --warn-line:#fde68a;
+    --bad:#b91c1c; --bad-soft:#fef2f2;
+    --night:#16133a; --night2:#0f172a;
+    --r:16px; --shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px rgba(15,23,42,.06);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  button{font:inherit;cursor:pointer}
+  input,select,textarea{font:inherit;color:var(--ink)}
+  [hidden]{display:none!important}
+
+  /* ---------- header ---------- */
+  header{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+  .hwrap{max-width:1240px;margin:0 auto;padding:0 20px;height:64px;display:flex;align-items:center;gap:20px}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px;white-space:nowrap}
+  .logo i{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#2563eb,#7c3aed);display:grid;place-items:center;color:#fff;font-style:normal;font-size:16px}
+  nav{display:flex;gap:4px;margin:0 auto;height:100%}
+  nav button{border:0;background:none;color:var(--muted);font-weight:500;padding:0 14px;height:100%;border-bottom:2px solid transparent;display:flex;align-items:center;gap:7px;white-space:nowrap}
+  .ai-out.nomatch{border-left:5px solid var(--bad)}
+  .ai-out.nomatch .big{color:var(--bad)}
+  @media (max-width:1200px){ .user .email,.user .link{display:none} nav button{padding:0 10px} }
+  nav button.on{color:var(--brand);border-bottom-color:var(--brand);font-weight:600}
+  .badge{font-size:11px;background:var(--brand-soft);color:var(--brand);padding:1px 7px;border-radius:99px;font-weight:700}
+  .user{display:flex;align-items:center;gap:10px;white-space:nowrap}
+  .avatar{width:32px;height:32px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px}
+  .user .email{font-weight:600;font-size:14px}
+  .link{border:0;background:none;color:var(--muted);font-size:13px}
+  .link:hover{color:var(--ink)}
+  .btn-dark{border:0;background:var(--ink);color:#fff;border-radius:9px;padding:7px 14px;font-weight:600;font-size:13px}
+  .mode{font-size:12px;font-weight:600;padding:4px 10px;border-radius:99px;white-space:nowrap}
+  .mode.openai{background:var(--ok-soft);color:var(--ok)}
+  .mode.local{background:var(--warn-soft);color:var(--warn)}
+
+  main{max-width:1240px;margin:0 auto;padding:24px 20px 80px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+
+  /* ---------- hero ---------- */
+  .hero{padding:34px 36px;margin-bottom:34px}
+  .chip{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--brand-d);background:var(--brand-soft);border:1px solid #bfdbfe;padding:5px 12px;border-radius:99px}
+  .chip::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+  .hero h1{font-size:clamp(24px,3.4vw,34px);letter-spacing:-.02em;margin:14px 0 8px;line-height:1.15}
+  .hero p{color:var(--muted);max-width:760px;margin:0;font-size:16px}
+
+  .sec-h{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:18px}
+  .sec-h h2{margin:0;font-size:21px;letter-spacing:-.01em}
+  .sec-h p{margin:2px 0 0;color:var(--muted);font-size:14px}
+  .count{font-size:13px;font-weight:600;border:1px solid var(--line);background:var(--card);padding:5px 12px;border-radius:99px}
+
+  /* ---------- tarjetas de espacios ---------- */
+  .spaces{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:20px;margin-bottom:36px}
+  .space{overflow:hidden;display:flex;flex-direction:column}
+  .space .top{padding:18px 20px 20px;color:#fff;min-height:138px;display:flex;flex-direction:column;justify-content:space-between}
+  .space .top .r1{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .space .kind{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;background:rgba(255,255,255,.2);padding:4px 10px;border-radius:99px}
+  .space .sid{font:600 12px ui-monospace,Consolas,monospace;background:rgba(0,0,0,.35);padding:3px 8px;border-radius:6px}
+  .space h3{margin:14px 0 2px;font-size:21px}
+  .space .tl{font-size:13px;opacity:.9}
+  .space .body{padding:18px 20px 20px;display:flex;flex-direction:column;gap:14px;flex:1}
+  .space .nums{display:flex;justify-content:space-between;gap:10px}
+  .space .lbl{font-size:13px;color:var(--muted)}
+  .space .price{font-size:26px;font-weight:800;letter-spacing:-.02em}
+  .space .price small{font-size:13px;color:var(--muted);font-weight:500}
+  .space .cap{text-align:right;font-weight:700}
+  .tags{display:flex;flex-wrap:wrap;gap:6px;border-top:1px solid var(--line);padding-top:14px}
+  .tag{font-size:12.5px;background:var(--soft);border:1px solid var(--line);padding:4px 9px;border-radius:7px}
+  .space .pick{margin-top:auto;border:0;color:#fff;border-radius:10px;padding:11px;font-weight:700}
+  .g1{background:linear-gradient(135deg,#2563eb 0%,#4338ca 60%,#1e1b4b 100%)}
+  .g2{background:linear-gradient(135deg,#9333ea 0%,#6d28d9 60%,#2e1065 100%)}
+  .g3{background:linear-gradient(135deg,#ea580c 0%,#c2410c 60%,#1c1917 100%)}
+  .g4{background:linear-gradient(135deg,#0d9488 0%,#0f766e 60%,#042f2e 100%)}
+  .g5{background:linear-gradient(135deg,#db2777 0%,#be185d 60%,#3b0a24 100%)}
+  .b1{background:#2563eb}.b2{background:#7c3aed}.b3{background:#d97706}.b4{background:#0d9488}.b5{background:#db2777}
+
+  /* ---------- asistente IA ---------- */
+  .ai{background:radial-gradient(1200px 400px at 10% 0%,#241f5c 0%,var(--night) 45%,var(--night2) 100%);color:#e2e8f0;border-radius:20px;padding:32px 36px;margin-bottom:22px;box-shadow:0 20px 40px rgba(15,23,42,.18)}
+  .ai .r1{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  .ai .chip{background:rgba(96,165,250,.12);color:#93c5fd;border-color:rgba(96,165,250,.3)}
+  .ai .engine{font:12px ui-monospace,Consolas,monospace;border:1px solid rgba(255,255,255,.18);padding:3px 9px;border-radius:6px;color:#cbd5e1}
+  .ai h2{color:#fff;margin:16px 0 4px;font-size:clamp(20px,2.5vw,25px);letter-spacing:-.01em}
+  .ai p.sub{margin:0 0 20px;color:#cbd5e1;max-width:760px}
+  .ask{display:flex;gap:10px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.15);border-radius:14px;padding:8px 8px 8px 18px;max-width:1010px}
+  .ask input{flex:1;min-width:0;background:none;border:0;outline:0;color:#fff;font-size:15.5px}
+  .ask input::placeholder{color:#94a3b8}
+  .ask button{border:0;background:var(--brand);color:#fff;font-weight:700;border-radius:10px;padding:12px 22px;white-space:nowrap}
+  .ask button:disabled{opacity:.6;cursor:wait}
+  .sugg-t{font-size:12px;font-weight:700;letter-spacing:.06em;color:#94a3b8;margin:20px 0 10px}
+  .sugg{display:flex;flex-wrap:wrap;gap:8px}
+  .sugg button{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:#e2e8f0;border-radius:8px;padding:7px 12px;font-size:14px;display:flex;align-items:center;gap:8px}
+  .sugg button:hover{background:rgba(255,255,255,.12)}
+  .dot{width:7px;height:7px;border-radius:50%;display:inline-block}
+  .ai-out{margin-top:22px;background:#fff;color:var(--ink);border-radius:14px;padding:20px 22px}
+  .ai-out .head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start}
+  .ai-out .big{font-size:20px;font-weight:800}
+  .ai-out .when{font-size:15px;color:var(--muted);margin-top:2px}
+  .ai-out .when b{color:var(--ink)}
+  .btn{border:0;border-radius:10px;padding:10px 16px;font-weight:700;background:var(--brand);color:#fff}
+  .btn:hover{background:var(--brand-d)}
+  .btn.ghost{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+  .src{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:99px;display:inline-block}
+  .src.openai{background:var(--ok-soft);color:var(--ok)}
+  .src.local{background:var(--warn-soft);color:var(--warn)}
+  .checks{list-style:none;padding:0;margin:10px 0;display:flex;flex-direction:column;gap:5px}
+  .checks li{font-size:13.5px;padding:6px 10px;border-radius:8px}
+  .checks .y{background:var(--ok-soft);color:var(--ok)}
+  .checks .n{background:var(--bad-soft);color:var(--bad)}
+  .alts{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+  .alts button{border:1px solid var(--line);background:var(--soft);border-radius:8px;padding:6px 10px;font-size:13px}
+  .alts button:hover{border-color:var(--brand)}
+
+  .info{display:flex;align-items:center;gap:12px;background:var(--brand-soft);border:1px solid #bfdbfe;border-radius:12px;padding:12px 18px;margin-bottom:22px;font-size:14px;color:#1e3a8a}
+  .info .i{width:26px;height:26px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:700;flex:none}
+  .info .r{margin-left:auto;font-size:12.5px;color:var(--brand);white-space:nowrap}
+
+  /* ---------- agenda ---------- */
+  .agenda{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:22px;align-items:start}
+  .form{border:1.5px solid var(--brand);padding:24px;position:relative;overflow:hidden}
+  .ribbon{position:absolute;top:0;right:0;background:var(--brand);color:#fff;font-size:11px;font-weight:700;letter-spacing:.04em;padding:5px 12px;border-bottom-left-radius:10px}
+  .step{font-size:11px;font-weight:700;color:var(--brand);letter-spacing:.05em}
+  .form h3{margin:2px 0 2px;font-size:19px}
+  .form .help{color:var(--muted);font-size:13px;margin:0 0 6px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+  label{display:block;font-size:13px;font-weight:600;margin:12px 0 5px}
+  .in{width:100%;padding:9px 11px;border:1px solid #cbd5e1;border-radius:9px;background:#fff}
+  .in:focus{outline:2px solid #bfdbfe;border-color:var(--brand)}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .submit{width:100%;margin-top:18px;padding:13px;font-size:15px}
+  .note{font-size:12.5px;color:var(--muted);margin-top:12px;padding-top:12px;border-top:1px solid var(--line);display:flex;gap:7px;align-items:center}
+  .note::before{content:"";width:7px;height:7px;border-radius:50%;background:#10b981;flex:none}
+  .summary{background:var(--soft);border-radius:12px;padding:14px 16px;margin:14px 0;font-size:14px}
+  .summary div{display:flex;justify-content:space-between;padding:4px 0;gap:10px}
+  .summary div span:first-child{color:var(--muted)}
+  .summary .tot{border-top:1px solid var(--line);margin-top:6px;padding-top:8px;font-weight:800;font-size:16px}
+  .err{background:var(--bad-soft);color:var(--bad);border-radius:9px;padding:9px 12px;font-size:13.5px;margin-top:12px}
+
+  .cal{padding:24px}
+  .cal .hd{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:14px}
+  .cal h3{margin:0;font-size:18px}
+  .cal .hd p{margin:2px 0 0;color:var(--muted);font-size:13px}
+  .legend{display:flex;gap:8px}
+  .legend span{font-size:12.5px;border:1px solid var(--line);border-radius:99px;padding:3px 10px;display:flex;align-items:center;gap:6px}
+  .days{display:grid;grid-template-columns:repeat(7,minmax(84px,1fr));gap:10px;overflow-x:auto;padding:16px 2px 6px}
+  .day{border:1px solid var(--line);background:#fff;border-radius:12px;padding:12px 6px;text-align:center}
+  .day:hover{border-color:#93c5fd}
+  .day.on{border:2px solid var(--brand);background:var(--brand-soft)}
+  .day .wd{font-size:11px;font-weight:700;letter-spacing:.05em;color:var(--muted);text-transform:uppercase}
+  .day.on .wd{color:var(--brand)}
+  .day .n{font-size:24px;font-weight:800;line-height:1.2}
+  .day .m{font-size:11.5px;color:var(--muted)}
+  .pill{display:inline-block;font-size:11px;font-weight:600;border-radius:99px;padding:2px 8px;margin-top:6px}
+  .pill.free{background:var(--ok-soft);color:var(--ok);border:1px solid var(--ok-line)}
+  .pill.busy{background:var(--warn-soft);color:var(--warn);border:1px solid var(--warn-line)}
+  .calnav{display:flex;justify-content:center;gap:8px;margin:8px 0 16px}
+  .calnav button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 12px;font-size:13px;font-weight:600}
+  .calnav button.today{background:var(--brand-soft);color:var(--brand);border-color:#bfdbfe}
+  .dayhd{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--line);padding-top:16px}
+  .dayhd h4{margin:0;font-size:16px}
+  .dayhd p{margin:0;color:var(--muted);font-size:13px}
+  .freebox{background:var(--ok-soft);border:1px solid var(--ok-line);border-radius:12px;padding:14px;margin:14px 0}
+  .freebox .t{display:flex;justify-content:space-between;gap:8px;font-size:13.5px;font-weight:700;color:#065f46;margin-bottom:10px}
+  .freebox .t span:last-child{font-weight:600;font-size:11.5px;background:#fff;border:1px solid var(--ok-line);border-radius:99px;padding:1px 8px}
+  .slots{display:flex;flex-wrap:wrap;gap:8px}
+  .slots button{background:#fff;border:1px solid #6ee7b7;color:#065f46;border-radius:8px;padding:6px 12px;font-weight:600;font-size:13.5px}
+  .slots button.on{background:#10b981;color:#fff;border-color:#10b981}
+  .lt{font-size:11.5px;font-weight:700;letter-spacing:.05em;color:var(--muted);margin:16px 0 8px}
+  .bk{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:12px;padding:11px 14px;margin-bottom:8px}
+  .bk .hr{background:var(--soft);border-radius:8px;padding:6px 10px;font-weight:700;font-size:13px;white-space:nowrap}
+  .bk .st{font-size:10.5px;font-weight:700;background:var(--soft);border-radius:5px;padding:2px 6px;color:var(--muted)}
+  .bk .st.mine{background:var(--brand-soft);color:var(--brand)}
+  .bk .nm{font-weight:700;font-size:14px}
+  .bk .ds{font-size:12.5px;color:var(--muted)}
+  .bk .lock{margin-left:auto;font-size:11.5px;border:1px solid var(--line);border-radius:99px;padding:2px 9px;white-space:nowrap}
+  .empty{color:var(--muted);font-size:14px;text-align:center;padding:24px}
+
+  /* ---------- mis reservas / lab ---------- */
+  .list .bk{background:#fff}
+  .lab{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:20px;margin-bottom:22px}
+  .lab .card{padding:22px}
+  .lab h3{margin:0 0 2px;font-size:17px}
+  .lab .help{color:var(--muted);font-size:13px;margin:0 0 6px}
+  .lab code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:12.5px}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:12px}
+  .kpi{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+  .kpi .v{font-size:17px;font-weight:800}
+  .chart .r{display:grid;grid-template-columns:70px 1fr 30px;gap:8px;align-items:center;font-size:12.5px;margin:5px 0}
+  .chart .bar{height:14px;border-radius:4px;background:var(--brand)}
+  .conf{height:8px;background:var(--soft);border-radius:99px;overflow:hidden;margin:6px 0}
+  .conf i{display:block;height:100%;background:var(--brand)}
+  .desc{font-size:16px;line-height:1.7;border-left:4px solid var(--brand);padding:6px 14px;margin:12px 0}
+  details{margin-top:12px} summary{cursor:pointer;font-size:13px;color:var(--muted)}
+  pre{background:#0f172a;color:#dbeafe;padding:12px;border-radius:10px;overflow:auto;font-size:12px;max-height:340px}
+  .flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12.5px;margin-bottom:18px}
+  .flow span.n{background:var(--brand-soft);color:var(--brand);font-weight:600;padding:5px 10px;border-radius:8px}
+  .flow span.n.on{background:var(--brand);color:#fff}
+  .flow span.a{color:var(--muted)}
+
+  /* ---------- login / toast ---------- */
+  .login{position:fixed;inset:0;z-index:50;background:radial-gradient(1000px 500px at 20% 0%,#241f5c,var(--night2));display:grid;place-items:center;padding:16px}
+  .login .card{width:min(420px,100%);padding:30px}
+  .login h2{margin:14px 0 4px}
+  .login p{color:var(--muted);margin:0 0 6px;font-size:14px}
+  .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;font-size:14px;z-index:60;box-shadow:var(--shadow);max-width:calc(100% - 32px)}
+  .toast.bad{background:var(--bad)}
+  .spin{display:inline-block;width:14px;height:14px;border:2px solid #fff;border-right-color:transparent;border-radius:50%;animation:s 1s linear infinite;vertical-align:-2px;margin-right:6px}
+  @keyframes s{to{transform:rotate(360deg)}}
+
+  @media (max-width:980px){ .agenda,.lab{grid-template-columns:1fr} }
+  @media (max-width:760px){
+    .hwrap{height:auto;flex-wrap:wrap;padding:10px 16px;gap:8px}
+    nav{order:3;width:100%;margin:0;height:42px}
+    .user .email,.user .link{display:none}
+    main{padding:18px 16px 70px}
+    .hero,.ai{padding:22px 20px}
+    .ask{flex-direction:column;padding:10px}
+    .info .r{display:none}
+  }
+</style>
+</head>
+<body>
+
+<!-- ===================== LOGIN ===================== -->
+<div class="login" id="login" hidden>
+  <form class="card" id="loginForm">
+    <div class="logo"><i>⌂</i>CoworkAI</div>
+    <h2>Inicia sesión</h2>
+    <p>Usa tu correo para gestionar tus reservas.</p>
+    <label>Correo electrónico</label>
+    <input class="in" id="loginEmail" type="email" required placeholder="nombre@empresa.com">
+    <button class="btn submit" type="submit">Entrar</button>
+  </form>
+</div>
+
+<!-- ===================== HEADER ===================== -->
+<header>
+  <div class="hwrap">
+    <div class="logo"><i>⌂</i>CoworkAI</div>
+    <nav>
+      <button data-view="home" class="on">⌂ Inicio</button>
+      <button data-view="mine">Mis reservas <span class="badge" id="mineCount">0</span></button>
+      <button data-view="lab">✦ Recomendar espacio</button>
+    </nav>
+    <div class="user">
+      <span class="mode" id="mode">…</span>
+      <span class="avatar" id="avatar">?</span>
+      <span class="email" id="userEmail"></span>
+      <button class="link" id="switchUser">Cambiar cuenta</button>
+      <button class="btn-dark" id="logout">Salir</button>
+    </div>
+  </div>
+</header>
+
+<main>
+<!-- ===================== INICIO ===================== -->
+<section data-page="home">
+  <div class="card hero">
+    <span class="chip">Plataforma inteligente de coworking · LAB 12</span>
+    <h1>CoworkAI — Reserva tu espacio ideal con ayuda de IA</h1>
+    <p>Consulta los espacios disponibles, pídele a la IA que encuentre el mejor horario libre según tu necesidad
+      y agenda sin cruces de horario: el sistema valida cada reserva antes de confirmarla.</p>
+  </div>
+
+  <div class="sec-h">
+    <div><h2>Espacios disponibles</h2><p>Elige el ambiente ideal según el tamaño de tu equipo y tu objetivo de trabajo</p></div>
+    <span class="count" id="spaceCount">…</span>
+  </div>
+  <div class="spaces" id="spaces"></div>
+
+  <div class="ai" id="aiBox">
+    <div class="r1">
+      <span class="chip">Asistente de agenda con IA</span>
+      <span class="engine" id="engine">OpenAI · gpt-4o-mini</span>
+    </div>
+    <h2>¿Qué día u horario te conviene más? La IA busca por ti</h2>
+    <p class="sub">Escribe en lenguaje natural qué espacio necesitas y tus restricciones. La IA revisa las reservas
+      existentes y te propone la mejor franja libre, sin cruces de horario.</p>
+    <form class="ask" id="askForm">
+      <input id="askInput" autocomplete="off" placeholder="Escribe tu consulta o elige una de las preguntas sugeridas…">
+      <button id="askBtn" type="submit">Consultar IA →</button>
+    </form>
+    <div class="sugg-t">PREGUNTAS SUGERIDAS:</div>
+    <div class="sugg">
+      <button data-q="Sala Ejecutiva 2h el jueves en la mañana"><span class="dot" style="background:#60a5fa"></span>Sala Ejecutiva 2h el jueves en la mañana</button>
+      <button data-q="Sala de Conferencias 3h el jueves o viernes"><span class="dot" style="background:#fbbf24"></span>Conferencias 3h (jueves o viernes)</button>
+      <button data-q="Oficina Privada 2h el martes en la tarde"><span class="dot" style="background:#c084fc"></span>Oficina Privada 2h el martes tarde</button>
+      <button data-q="Necesito un espacio para 5 personas 3 horas mañana, con buen internet y tranquilo"><span class="dot" style="background:#34d399"></span>Espacio para 5 personas sin cruces</button>
+    </div>
+    <div id="aiOut"></div>
+  </div>
+
+  <div class="info">
+    <span class="i">i</span>
+    <span><b>Paso fácil:</b> elige un día en el calendario para ver sus horarios, o usa el formulario para agendar sin cruces de horario.</span>
+    <span class="r">Protección anti-cruces activa</span>
+  </div>
+
+  <div class="agenda" id="agenda">
+    <!-- formulario -->
+    <div class="card form">
+      <span class="ribbon">AGENDAMIENTO SEGURO</span>
+      <div id="step1">
+        <div class="step">PASO 1 DE 2</div>
+        <h3>Agendar espacio</h3>
+        <p class="help">Verifica la disponibilidad sin cruces de horario en tiempo real</p>
+        <label>1. Selecciona el espacio</label>
+        <select class="in" id="fSpace"></select>
+        <div class="row">
+          <div><label>2. Fecha</label><input class="in" type="date" id="fDate"></div>
+          <div><label>3. Duración</label>
+            <select class="in" id="fHours"><option value="1">1 hora</option><option value="2" selected>2 horas</option><option value="3">3 horas</option><option value="4">4 horas</option><option value="6">6 horas</option><option value="8">8 horas</option></select></div>
+        </div>
+        <div class="row">
+          <div><label>4. Hora de inicio</label><select class="in" id="fStart"></select></div>
+          <div><label>5. Personas</label><input class="in" type="number" min="1" value="2" id="fPeople"></div>
+        </div>
+        <label>6. Nombre de contacto o empresa</label>
+        <input class="in" id="fContact">
+        <div id="fErr"></div>
+        <button class="btn submit" id="fReview">Revisar y confirmar reserva</button>
+      </div>
+      <div id="step2" hidden>
+        <div class="step">PASO 2 DE 2</div>
+        <h3>Confirma tu reserva</h3>
+        <p class="help">Revisa los datos antes de confirmar</p>
+        <div class="summary" id="summary"></div>
+        <div id="cErr"></div>
+        <div class="row">
+          <button class="btn ghost" id="cBack">← Editar</button>
+          <button class="btn" id="cOk">Confirmar reserva</button>
+        </div>
+      </div>
+      <div class="note">El sistema valida que no se cruce con ninguna otra reserva.</div>
+    </div>
+
+    <!-- calendario -->
+    <div class="card cal">
+      <div class="hd">
+        <div><h3>Calendario de disponibilidad</h3><p id="calSub">Próximos días</p></div>
+        <div class="legend"><span><i class="dot" style="background:#10b981"></i>Verde = libre</span><span><i class="dot" style="background:#f59e0b"></i>Ámbar = con reservas</span></div>
+      </div>
+      <div class="days" id="days"></div>
+      <div class="calnav">
+        <button id="calPrev">‹ Anterior</button>
+        <button id="calToday" class="today">Hoy</button>
+        <button id="calNext">Siguiente ›</button>
+      </div>
+      <div class="dayhd"><div><h4 id="dayTitle"></h4><p>Reservas programadas y franjas libres</p></div><span class="count" id="dayCount"></span></div>
+      <div class="freebox">
+        <div class="t"><span id="freeTitle"></span><span id="freeSize"></span></div>
+        <div class="slots" id="slots"></div>
+      </div>
+      <div class="lt">RESERVAS PROGRAMADAS ESTE DÍA:</div>
+      <div id="dayBookings"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== MIS RESERVAS ===================== -->
+<section data-page="mine" hidden>
+  <div class="sec-h"><div><h2>Mis reservas</h2><p>Reservas hechas con tu cuenta. Puedes cancelarlas cuando quieras.</p></div></div>
+  <div class="list" id="mineList"></div>
+</section>
+
+<!-- ===================== LAB IA ===================== -->
+<section data-page="lab" hidden>
+  <div class="sec-h"><div><h2>Recomendar espacio — funciones del LAB 12</h2><p>Las tres funciones de <code>openai_client.py</code> en acción</p></div></div>
+  <div class="info" style="margin-bottom:18px">
+    <span class="i">?</span>
+    <span><b>¿Para qué sirve?</b> Describes lo que necesitas (personas, horas, presupuesto, notas) y la IA compara
+      <b>todos</b> los espacios para decirte cuál conviene más, por qué, qué alternativas hay y qué consejos tener en cuenta.
+      Si te gusta la recomendación, pulsa <b>"Agendar este espacio"</b> y se llena el formulario de reserva.</span>
+  </div>
+  <div class="flow" id="flow">
+    <span class="n">Interfaz web</span><span class="a">→</span><span class="n">Backend FastAPI</span><span class="a">→</span>
+    <span class="n">openai_client.py (AsyncOpenAI)</span><span class="a">→</span><span class="n">API OpenAI</span><span class="a">→</span><span class="n">JSON validado</span>
+  </div>
+
+  <div class="lab">
+    <div class="card">
+      <h3>1 · recommend_space()</h3>
+      <p class="help">temperature 0.3 · response_format json_object</p>
+      <label>Necesidad</label>
+      <select class="in" id="rNeed"><option>Sala de reuniones</option><option>Oficina privada</option><option>Escritorio compartido</option><option>Espacio para concentrarse</option></select>
+      <div class="row">
+        <div><label>Personas</label><input class="in" id="rPeople" type="number" min="1" value="5"></div>
+        <div><label>Horas</label><input class="in" id="rHours" type="number" min="1" value="3"></div>
+      </div>
+      <label>Presupuesto máximo (COP)</label><input class="in" id="rBudget" type="number" step="10000" value="150000">
+      <label>Notas</label><textarea class="in" id="rNotes" rows="2">Necesito buena conexión a internet y un espacio tranquilo.</textarea>
+      <button class="btn submit" id="rBtn">Pedir recomendación</button>
+    </div>
+    <div class="card" id="rOut"><div class="empty">El resultado de la recomendación aparecerá aquí.</div></div>
+  </div>
+
+  <div class="lab">
+    <div class="card">
+      <h3>2 · generate_space_description()</h3>
+      <p class="help">temperature 0.7 · max_tokens 150 · máx. 100 palabras</p>
+      <label>Espacio</label><select class="in" id="dSpace"></select>
+      <button class="btn submit" id="dBtn">Generar descripción</button>
+    </div>
+    <div class="card" id="dOut"><div class="empty">La descripción comercial aparecerá aquí.</div></div>
+  </div>
+
+  <div class="lab">
+    <div class="card">
+      <h3>3 · analyze_booking_pattern()</h3>
+      <p class="help">temperature 0.2 · solo envía los primeros 20 registros</p>
+      <div class="row" style="margin-top:10px">
+        <button class="btn ghost" id="aSample">Datos de ejemplo</button>
+        <button class="btn ghost" id="aReal">Reservas actuales</button>
+      </div>
+      <label>Registros (JSON)</label>
+      <textarea class="in" id="aUsage" rows="10" style="font:12px ui-monospace,Consolas,monospace"></textarea>
+      <button class="btn submit" id="aBtn">Analizar patrones</button>
+    </div>
+    <div class="card" id="aOut"><div class="empty">El análisis aparecerá aquí.</div></div>
+  </div>
+</section>
+</main>
+
+<div class="toast" id="toast" hidden></div>
+
+<script>
+/* ===================== utilidades ===================== */
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const money = n => "$" + Math.round(Number(n)).toLocaleString("es-CO");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const hh = h => String(h).padStart(2, "0") + ":00";
+const MES = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+const DIA = ["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
+const parseD = s => { const [y,m,d] = s.split("-").map(Number); return new Date(y, m-1, d); };
+const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const nice = s => { const d = parseD(s); return `${DIA[d.getDay()]} ${d.getDate()} de ${MES[d.getMonth()]}`; };
+const store = { get(k){ try{ return localStorage.getItem(k); }catch{ return null; } },
+                set(k,v){ try{ v == null ? localStorage.removeItem(k) : localStorage.setItem(k,v); }catch{} } };
+
+async function api(path, opts = {}){
+  const r = await fetch(path, { headers: {"Content-Type":"application/json"}, ...opts,
+                                body: opts.body ? JSON.stringify(opts.body) : undefined });
+  const data = await r.json().catch(() => ({}));
+  if(!r.ok){
+    const d = data.detail;
+    throw new Error(Array.isArray(d) ? d.map(x => x.msg).join(", ") : (d || r.statusText));
+  }
+  return data;
+}
+let toastT;
+function toast(msg, bad=false){
+  const t = $("#toast"); t.textContent = msg; t.className = "toast" + (bad ? " bad" : ""); t.hidden = false;
+  clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 3500);
+}
+function busy(btn, on, txt){
+  if(on){ btn.dataset.label = btn.textContent; btn.disabled = true; btn.innerHTML = `<span class="spin"></span>${txt}`; }
+  else { btn.disabled = false; btn.textContent = btn.dataset.label; }
+}
+const srcTag = s => s === "openai" ? '<span class="src openai">Respuesta de OpenAI</span>'
+                                   : '<span class="src local">Modo local · sin API key</span>';
+const checksHtml = cs => `<ul class="checks">${(cs||[]).map(c => `<li class="${c.ok?'y':'n'}">${c.ok?'✔':'✖'} ${esc(c.check)}</li>`).join("")}</ul>`;
+const rawHtml = o => `<details><summary>Ver JSON devuelto</summary><pre>${esc(JSON.stringify(o, null, 2))}</pre></details>`;
+
+/* ===================== estado ===================== */
+const S = { user: null, spaces: [], today: null, calStart: null, day: null, mode: "local" };
+const spaceIdx = id => S.spaces.findIndex(s => s.id === id) % 5 + 1;
+
+/* ===================== sesión ===================== */
+function setUser(email){
+  S.user = email; store.set("cowork_user", email);
+  $("#login").hidden = !!email;
+  if(!email) return;
+  $("#userEmail").textContent = email;
+  $("#avatar").textContent = email[0].toUpperCase();
+  $("#fContact").value = email;
+  refreshAll();
+}
+$("#loginForm").onsubmit = e => { e.preventDefault(); setUser($("#loginEmail").value.trim().toLowerCase()); };
+$("#logout").onclick = $("#switchUser").onclick = () => { setUser(null); $("#loginEmail").value = ""; $("#login").hidden = false; };
+
+/* ===================== navegación ===================== */
+function go(view){
+  $$("nav button").forEach(b => b.classList.toggle("on", b.dataset.view === view));
+  $$("[data-page]").forEach(p => p.hidden = p.dataset.page !== view);
+  if(view === "mine") renderMine();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+$$("nav button").forEach(b => b.onclick = () => go(b.dataset.view));
+
+/* ===================== espacios ===================== */
+function renderSpaces(){
+  $("#spaceCount").textContent = `${S.spaces.length} ambientes activos en catálogo`;
+  $("#spaces").innerHTML = S.spaces.map((s, i) => `
+    <article class="card space">
+      <div class="top g${i%5+1}">
+        <div class="r1"><span class="kind">${esc(s.type)}</span><span class="sid">${s.id}</span></div>
+        <div><h3>${esc(s.name)}</h3><div class="tl">${esc(s.tagline)}</div></div>
+      </div>
+      <div class="body">
+        <div class="nums">
+          <div><div class="lbl">Valor por hora</div><div class="price">${money(s.price_per_hour)} <small>COP/h</small></div></div>
+          <div class="cap"><div class="lbl">Capacidad</div>Hasta ${s.capacity} ${s.capacity === 1 ? "persona" : "personas"}</div>
+        </div>
+        <div class="tags">${s.amenities.map(a => `<span class="tag">${esc(a)}</span>`).join("")}</div>
+        <button class="pick b${i%5+1}" data-pick="${s.id}">Seleccionar para agendar →</button>
+      </div>
+    </article>`).join("");
+  $$("[data-pick]").forEach(b => b.onclick = () => { $("#fSpace").value = b.dataset.pick; onFormChange(); scrollToAgenda(); });
+  const opts = S.spaces.map(s => `<option value="${s.id}">${esc(s.name)} (hasta ${s.capacity} pers · ${money(s.price_per_hour)}/h)</option>`).join("");
+  $("#fSpace").innerHTML = opts;
+  $("#dSpace").innerHTML = S.spaces.map(s => `<option value="${s.id}">${s.id} — ${esc(s.name)}</option>`).join("");
+}
+const scrollToAgenda = () => $("#agenda").scrollIntoView({ behavior: "smooth", block: "start" });
+
+/* ===================== formulario de reserva ===================== */
+async function loadStarts(keep){
+  const sid = $("#fSpace").value, day = $("#fDate").value, hours = $("#fHours").value;
+  if(!sid || !day) return;
+  const a = await api(`/api/availability?space_id=${sid}&day=${day}&hours=${hours}`);
+  const sel = $("#fStart");
+  sel.innerHTML = a.free_starts.length
+    ? a.free_starts.map(h => `<option value="${h}">${hh(h)} – ${hh(h + +hours)}</option>`).join("")
+    : `<option value="">Sin franjas libres</option>`;
+  if(keep != null && a.free_starts.includes(+keep)) sel.value = keep;
+  return a.free_starts;
+}
+async function onFormChange(keepStart){
+  $("#fErr").innerHTML = "";
+  const day = $("#fDate").value;
+  if(day && day !== S.day){
+    S.day = day;
+    const d = parseD(day), s = parseD(S.calStart), e = new Date(s); e.setDate(e.getDate() + 6);
+    if(d < s || d > e) S.calStart = day < S.today ? S.today : day;
+  }
+  await loadStarts(keepStart);
+  renderCalendar();
+}
+["#fSpace","#fDate","#fHours"].forEach(id => $(id).onchange = () => onFormChange($("#fStart").value));
+$("#fStart").onchange = () => renderDay();
+
+$("#fReview").onclick = () => {
+  const sp = S.spaces.find(s => s.id === $("#fSpace").value);
+  const start = $("#fStart").value, hours = +$("#fHours").value, people = +$("#fPeople").value;
+  const contact = $("#fContact").value.trim();
+  const err = m => $("#fErr").innerHTML = `<div class="err">${esc(m)}</div>`;
+  if(start === "") return err("No hay una hora libre seleccionada para ese día. Prueba otra fecha o duración.");
+  if(people < 1) return err("Indica cuántas personas asistirán.");
+  if(people > sp.capacity) return err(`${sp.name} admite máximo ${sp.capacity} personas.`);
+  if(!contact) return err("Escribe un nombre de contacto o empresa.");
+  $("#summary").innerHTML = `
+    <div><span>Espacio</span><b>${esc(sp.name)}</b></div>
+    <div><span>Fecha</span><b>${nice($("#fDate").value)}</b></div>
+    <div><span>Horario</span><b>${hh(+start)} – ${hh(+start + hours)} (${hours} h)</b></div>
+    <div><span>Personas</span><b>${people}</b></div>
+    <div><span>Contacto</span><b>${esc(contact)}</b></div>
+    <div class="tot"><span>Total</span><span>${money(sp.price_per_hour * hours)} COP</span></div>`;
+  $("#cErr").innerHTML = "";
+  $("#step1").hidden = true; $("#step2").hidden = false;
+};
+$("#cBack").onclick = () => { $("#step1").hidden = false; $("#step2").hidden = true; };
+$("#cOk").onclick = async () => {
+  const btn = $("#cOk"); busy(btn, true, "Guardando…");
+  try{
+    const b = await api("/api/bookings", { method: "POST", body: {
+      space_id: $("#fSpace").value, date: $("#fDate").value, start: +$("#fStart").value,
+      hours: +$("#fHours").value, people: +$("#fPeople").value, contact: $("#fContact").value.trim(), user: S.user }});
+    toast(`✔ Reserva confirmada: ${b.space_name}, ${nice(b.date)} ${hh(b.start)}–${hh(b.end)}`);
+    $("#step1").hidden = false; $("#step2").hidden = true;
+    await refreshAll();
+  }catch(e){ $("#cErr").innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+  finally{ busy(btn, false); }
+};
+
+/* ===================== calendario ===================== */
+async function renderCalendar(){
+  const days = await api(`/api/calendar?start=${S.calStart}&days=7`);
+  $("#calSub").textContent = `Semana desde el ${nice(S.calStart)}`;
+  $("#days").innerHTML = days.map(d => {
+    const dt = parseD(d.date);
+    return `<button class="day ${d.date === S.day ? "on" : ""}" data-day="${d.date}" ${d.past ? "disabled style='opacity:.45'" : ""}>
+      <div class="wd">${d.weekday}</div><div class="n">${dt.getDate()}</div><div class="m">${MES[dt.getMonth()]} ${dt.getFullYear()}</div>
+      <span class="pill ${d.count ? "busy" : "free"}">${d.count ? d.count + (d.count === 1 ? " reserva" : " reservas") : "Libre"}</span></button>`;
+  }).join("");
+  $$("[data-day]").forEach(b => b.onclick = () => { $("#fDate").value = b.dataset.day; onFormChange($("#fStart").value); });
+  renderDay();
+}
+function shiftCal(n){
+  const d = parseD(S.calStart); d.setDate(d.getDate() + n);
+  const s = iso(d); S.calStart = s < S.today ? S.today : s;
+  renderCalendar();
+}
+$("#calPrev").onclick = () => shiftCal(-7);
+$("#calNext").onclick = () => shiftCal(7);
+$("#calToday").onclick = () => { S.calStart = S.today; $("#fDate").value = S.today; onFormChange(); };
+
+async function renderDay(){
+  const day = S.day, sid = $("#fSpace").value, hours = +$("#fHours").value;
+  const sp = S.spaces.find(s => s.id === sid);
+  const [list, av] = await Promise.all([api(`/api/bookings?day=${day}`), api(`/api/availability?space_id=${sid}&day=${day}&hours=${hours}`)]);
+  $("#dayTitle").textContent = `Agenda del ${nice(day)}`;
+  $("#dayCount").textContent = `${list.length} ${list.length === 1 ? "reserva" : "reservas"}`;
+  $("#freeTitle").textContent = `Horarios libres para ${sp.name}:`;
+  $("#freeSize").textContent = `Franjas de ${hours} h`;
+  const cur = $("#fStart").value;
+  $("#slots").innerHTML = av.free_starts.length
+    ? av.free_starts.map(h => `<button class="${String(h) === cur ? "on" : ""}" data-slot="${h}">● ${hh(h)}</button>`).join("")
+    : `<span style="font-size:13px;color:#065f46">No quedan franjas libres de ${hours} h este día.</span>`;
+  $$("[data-slot]").forEach(b => b.onclick = () => { $("#fStart").value = b.dataset.slot; renderDay(); });
+  $("#dayBookings").innerHTML = list.length ? list.map(b => {
+    const mine = b.user === S.user;
+    return `<div class="bk"><span class="hr">${hh(b.start)} – ${hh(b.end)}</span>
+      <div><span class="st ${mine ? "mine" : ""}">${mine ? "TU RESERVA" : "HORARIO OCUPADO"}</span> <span class="nm">${esc(b.space_name)}</span>
+      <div class="ds">${mine ? esc(b.contact) + " · " + b.people + " pers." : "Espacio reservado. Franja no disponible para nuevas reservas."}</div></div>
+      <span class="lock">Bloqueado</span></div>`;
+  }).join("") : `<div class="empty">No hay reservas este día. ¡Todo libre!</div>`;
+}
+
+/* ===================== mis reservas ===================== */
+async function renderMine(){
+  const list = await api(`/api/bookings?user=${encodeURIComponent(S.user)}`);
+  $("#mineCount").textContent = list.length;
+  if($("[data-page=mine]").hidden) return;
+  $("#mineList").innerHTML = list.length ? list.map(b => {
+    const sp = S.spaces.find(s => s.id === b.space_id);
+    return `<div class="bk"><span class="hr">${nice(b.date)}<br>${hh(b.start)} – ${hh(b.end)}</span>
+      <div><span class="nm">${esc(b.space_name)}</span>
+      <div class="ds">${b.people} pers. · ${esc(b.contact)} · ${money(sp.price_per_hour * (b.end - b.start))} COP</div></div>
+      <button class="btn ghost" style="margin-left:auto" data-cancel="${b.id}">Cancelar</button></div>`;
+  }).join("") : `<div class="card empty">Aún no tienes reservas. Ve a Inicio y agenda tu primer espacio.</div>`;
+  $$("[data-cancel]").forEach(b => b.onclick = async () => {
+    if(!confirm("¿Cancelar esta reserva?")) return;
+    try{ await api(`/api/bookings/${b.dataset.cancel}?user=${encodeURIComponent(S.user)}`, { method: "DELETE" });
+         toast("Reserva cancelada"); refreshAll(); }
+    catch(e){ toast(e.message, true); }
+  });
+}
+
+/* ===================== asistente IA ===================== */
+$$(".sugg button").forEach(b => b.onclick = () => { $("#askInput").value = b.dataset.q; ask(); });
+$("#askForm").onsubmit = e => { e.preventDefault(); ask(); };
+
+/* Llena el formulario de reserva y lleva al usuario a confirmarla */
+async function prefill(sid, day, start, hours, people){
+  go("home");
+  const fh = $("#fHours");
+  fh.value = String(hours);
+  if(fh.value !== String(hours)){ fh.insertAdjacentHTML("beforeend", `<option value="${hours}">${hours} horas</option>`); fh.value = String(hours); }
+  $("#fSpace").value = sid; $("#fPeople").value = people; $("#fDate").value = day || S.today;
+  $("#step1").hidden = false; $("#step2").hidden = true;
+  S.day = null; await onFormChange(start);
+  setTimeout(scrollToAgenda, 50);
+  toast($("#fStart").value === "" ? "Ese día no tiene franjas libres: elige otra fecha en el calendario"
+                                  : "Formulario listo: revisa y confirma la reserva", $("#fStart").value === "");
+}
+
+async function ask(){
+  const q = $("#askInput").value.trim();
+  if(q.length < 3) return toast("Escribe una consulta un poco más larga", true);
+  const btn = $("#askBtn"); busy(btn, true, "Consultando…");
+  const out = $("#aiOut");
+  try{
+    const r = await api("/api/assistant", { method: "POST", body: { query: q } });
+    if(!r.space || r.start == null){
+      out.innerHTML = `<div class="ai-out nomatch">
+        <div class="head"><div class="big">✖ No hay disponibilidad para lo que pediste</div>${srcTag(r.source)}</div>
+        <p style="margin:10px 0 0">${esc(r.reasoning || "No encontré un espacio que cumpla tu solicitud.")}</p>
+        <div style="font-size:13px;font-weight:700;margin-top:14px">Espacios que sí tenemos</div>
+        <div class="alts">${S.spaces.map(s => `<button data-ask="${esc(s.name)} ${r.hours || 2}h">${esc(s.name)} · hasta ${s.capacity} pers.</button>`).join("")}</div>
+      </div>`;
+      $$("[data-ask]").forEach(b => b.onclick = () => { $("#askInput").value = b.dataset.ask; ask(); });
+      return;
+    }
+    out.innerHTML = `<div class="ai-out">
+      <div class="head">
+        <div><div class="small">${srcTag(r.source)}</div>
+          <div class="big" style="margin-top:8px">${esc(r.space.name)} · ${r.hours} h</div>
+          <div class="when"><b>${nice(r.date)}</b> de <b>${hh(r.start)} a ${hh(r.start + r.hours)}</b> · ${r.people} pers. · ${money(r.total)} COP</div></div>
+        <button class="btn" id="useAi" ${r.valid ? "" : "disabled"}>Agendar esta sugerencia →</button>
+      </div>
+      <p style="margin:14px 0 4px">${esc(r.reasoning)}</p>
+      <div style="font-size:13px;font-weight:700;margin-top:12px">Validación del backend</div>
+      ${checksHtml(r.validation)}
+      ${r.alternatives.length ? `<div style="font-size:13px;font-weight:700;margin-top:12px">Otras opciones libres</div>
+        <div class="alts">${r.alternatives.map((a,i) => `<button data-alt="${i}">${esc(a.space_name)} · ${nice(a.date)} ${hh(a.start)}</button>`).join("")}</div>` : ""}
+      ${r.tips.length ? `<ul style="margin:12px 0 0;padding-left:20px;font-size:14px;color:var(--muted)">${r.tips.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
+      ${rawHtml(r)}
+    </div>`;
+    $("#useAi").onclick = () => prefill(r.space.id, r.date, r.start, r.hours, r.people);
+    $$("[data-alt]").forEach(b => b.onclick = () => { const a = r.alternatives[+b.dataset.alt]; prefill(a.space_id, a.date, a.start, r.hours, r.people); });
+  }catch(e){ out.innerHTML = `<div class="ai-out"><div class="err">${esc(e.message)}</div></div>`; }
+  finally{ busy(btn, false); }
+}
+
+/* ===================== LAB: 3 funciones ===================== */
+let flowT;
+function flow(on){
+  const n = $$("#flow .n"); clearInterval(flowT); n.forEach(x => x.classList.remove("on"));
+  if(!on){ n[4].classList.add("on"); return; }
+  let i = 0; flowT = setInterval(() => { n.forEach(x => x.classList.remove("on")); n[i++ % 4].classList.add("on"); }, 420);
+}
+async function labCall(btn, path, body){
+  busy(btn, true, "Consultando…"); flow(true);
+  const t0 = performance.now();
+  try{ const d = await api(path, { method: "POST", body }); d._ms = Math.round(performance.now() - t0); return d; }
+  finally{ busy(btn, false); flow(false); }
+}
+const COLORS = ["#2563eb","#7c3aed","#d97706","#0d9488","#db2777"];
+const spaceMini = s => `<div class="bk"><span class="hr" style="color:#fff;background:${COLORS[spaceIdx(s.id) - 1]}">${s.id}</span>
+  <div><span class="nm">${esc(s.name)}</span><div class="ds">${s.capacity} pers · ${money(s.price_per_hour)}/h</div></div></div>`;
+
+$("#rBtn").onclick = async () => {
+  const p = { need: $("#rNeed").value, people: +$("#rPeople").value, hours: +$("#rHours").value,
+              budget: +$("#rBudget").value, notes: $("#rNotes").value };
+  try{
+    const d = await labCall($("#rBtn"), "/api/recommend", p);
+    const s = d.recommended_space, c = Math.round((+d.confidence || 0) * (d.confidence > 1 ? 1 : 100));
+    $("#rOut").innerHTML = `${srcTag(d.source)}
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-top:10px">
+        <div>
+          <div style="font-size:22px;font-weight:800">${s ? esc(s.name) : esc(d.recommended_space_id)}</div>
+          ${s ? `<div style="color:var(--muted)">${p.hours} h × ${money(s.price_per_hour)} = <b style="color:var(--ink)">${money(d.total_cost)}</b> de ${money(p.budget)}</div>` : ""}
+        </div>
+        ${s && d.valid ? `<button class="btn" id="rBook">Agendar este espacio →</button>` : ""}
+      </div>
+      ${s && !d.valid ? `<div class="err">Este espacio no cumple todas tus condiciones (ver validación). Ajusta personas, horas o presupuesto.</div>` : ""}
+      <div style="font-size:13px;margin-top:10px">Confianza estimada por el modelo: <b>${c}%</b></div>
+      <div class="conf"><i style="width:${c}%"></i></div>
+      <div style="font-size:12px;color:var(--muted)">No es una probabilidad calibrada: es una estimación del modelo.</div>
+      <h4 style="margin:16px 0 4px">¿Por qué?</h4><p style="margin:0">${esc(d.reasoning)}</p>
+      <h4 style="margin:16px 0 0">Validación del backend</h4>${checksHtml(d.validation)}
+      <h4 style="margin:16px 0 8px">Alternativas</h4>${(d.alternatives_detail||[]).map(spaceMini).join("") || '<div class="empty">Sin alternativas</div>'}
+      <h4 style="margin:16px 0 4px">Consejos</h4><ul style="margin:0;padding-left:20px">${(d.tips||[]).map(t => `<li>${esc(t)}</li>`).join("")}</ul>
+      <div style="font-size:12px;color:var(--muted);margin-top:10px">${d._ms} ms</div>${rawHtml(d)}`;
+    if($("#rBook")) $("#rBook").onclick = async () => {
+      const av = await api(`/api/availability?space_id=${s.id}&day=${S.today}&hours=${p.hours}`);
+      let day = S.today;
+      if(!av.free_starts.length){ const t = parseD(S.today); t.setDate(t.getDate() + 1); day = iso(t); }
+      prefill(s.id, day, null, p.hours, p.people);
+    };
+  }catch(e){ $("#rOut").innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+};
+
+$("#dBtn").onclick = async () => {
+  try{
+    const d = await labCall($("#dBtn"), "/api/describe", { space_id: $("#dSpace").value });
+    $("#dOut").innerHTML = `${srcTag(d.source)}<div style="margin-top:10px">${spaceMini(d.space)}</div>
+      <div class="desc">${esc(d.description)}</div>
+      <div style="font-size:12px;color:var(--muted)">${d.words} palabras (límite 100) · ${d._ms} ms · pulsa otra vez para obtener otra versión</div>`;
+  }catch(e){ $("#dOut").innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+};
+
+$("#aSample").onclick = async () => $("#aUsage").value = JSON.stringify(await api("/api/usage-sample"), null, 2);
+$("#aReal").onclick = async () => $("#aUsage").value = JSON.stringify(await api("/api/usage-from-bookings"), null, 2);
+$("#aBtn").onclick = async () => {
+  let usage;
+  try{ usage = JSON.parse($("#aUsage").value); if(!Array.isArray(usage)) throw 0; }
+  catch{ $("#aOut").innerHTML = `<div class="err">El JSON de registros no es válido (debe ser una lista).</div>`; return; }
+  try{
+    const d = await labCall($("#aBtn"), "/api/analyze", { usage });
+    const a = d.analysis, tot = {};
+    usage.forEach(u => tot[u.space_id] = (tot[u.space_id] || 0) + (u.bookings || 0));
+    const max = Math.max(1, ...Object.values(tot));
+    $("#aOut").innerHTML = `${srcTag(d.source)}
+      <div class="kpis" style="margin-top:12px">
+        <div class="kpi"><div style="font-size:12px;color:var(--muted)">Horas pico</div><div class="v">${esc((a.peak_hours||[]).join(", "))}</div></div>
+        <div class="kpi"><div style="font-size:12px;color:var(--muted)">Más popular</div><div class="v">${esc(a.most_popular_space)}</div></div>
+        <div class="kpi"><div style="font-size:12px;color:var(--muted)">Subutilizados</div><div class="v">${esc((a.underutilized_spaces||[]).join(", ") || "—")}</div></div>
+        <div class="kpi"><div style="font-size:12px;color:var(--muted)">Demanda estimada</div><div class="v">${esc(a.predicted_demand)}</div></div>
+      </div>
+      <h4 style="margin:6px 0">Reservas por espacio (datos enviados)</h4>
+      <div class="chart">${Object.entries(tot).map(([k,v]) => `<div class="r"><span>${esc(k)}</span><div class="bar" style="width:${v/max*100}%"></div><b>${v}</b></div>`).join("")}</div>
+      <h4 style="margin:14px 0 4px">Recomendaciones</h4><ul style="margin:0;padding-left:20px">${(a.recommendations||[]).map(r => `<li>${esc(r)}</li>`).join("")}</ul>
+      <div style="font-size:12px;color:var(--muted);margin-top:10px">Recibidos: ${d.records_received} · enviados al modelo: ${d.records_sent} (usage_data[:20]) · ${d._ms} ms<br>
+      La demanda estimada no es un pronóstico estadístico validado.</div>${rawHtml(a)}`;
+  }catch(e){ $("#aOut").innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+};
+
+/* ===================== arranque ===================== */
+async function refreshAll(){
+  await onFormChange($("#fStart").value);
+  renderMine();
+}
+(async () => {
+  const [h, spaces] = await Promise.all([api("/health"), api("/api/spaces")]);
+  S.today = h.today; S.calStart = h.today; S.mode = h.mode; S.spaces = spaces;
+  const m = $("#mode");
+  m.className = "mode " + h.mode;
+  m.textContent = h.mode === "openai" ? `● OpenAI · ${h.model}` : "● Modo local (sin API key)";
+  m.title = h.mode === "openai" ? "Las respuestas vienen de OpenAI" : "Agrega OPENAI_API_KEY en ai_service/.env para usar la IA real";
+  $("#engine").textContent = h.mode === "openai" ? `OpenAI · ${h.model}` : "Modo local · sin API key";
+  renderSpaces();
+  $("#fDate").min = h.today; $("#fDate").value = h.today;
+  $("#aUsage").value = JSON.stringify(await api("/api/usage-sample"), null, 2);
+  const u = store.get("cowork_user");
+  if(u) setUser(u); else $("#login").hidden = false;
+})();
+</script>
+</body>
+</html>
