@@ -313,10 +313,14 @@ def rank_spaces(prefs: Dict, spaces: List[Dict]) -> List[Dict]:
         met = sum(c["ok"] for c in checks)
         score = round(100 * met / max(1, len(checks)))
         waste = max(0, cap - people)  # evitar recomendar un espacio sobredimensionado
+        # Orden: primero los requisitos "duros" (capacidad, ubicacion, internet y servicios
+        # obligatorios); el presupuesto pesa menos porque se puede ajustar.
+        hard_fails = sum(not c["ok"] for c in checks if c["criterion"] != "Presupuesto")
+        budget_fail = any(not c["ok"] for c in checks if c["criterion"] == "Presupuesto")
         ranked.append({"id": s.get("id"), "name": s.get("name"), "price": price, "capacity": cap,
                        "location": s.get("location"), "score": score,
                        "meets_all": met == len(checks), "checks": checks,
-                       "_key": (-met, waste, price if price is not None else 1e18)})
+                       "_key": (hard_fails, budget_fail, waste, price if price is not None else 1e18)})
     ranked.sort(key=lambda r: r["_key"])
     for r in ranked:
         r.pop("_key")
@@ -340,8 +344,6 @@ def recommend_ranked(prefs: Dict, ranking: List[Dict]) -> Dict:
         tips.append(PURPOSE_TIPS[prefs["purpose"]])
     if prefs.get("budget") and best["price"] is not None and best["price"] <= prefs["budget"]:
         tips.append(f"Te sobran ${prefs['budget'] - best['price']:,.0f} del presupuesto para servicios adicionales.")
-    if not best["meets_all"]:
-        tips.append("Prueba ampliar el presupuesto, cambiar la ubicación o quitar algún servicio obligatorio.")
     return {
         "recommended_space_id": best["id"],
         "confidence": round(best["score"] / 100 * (0.9 if best["meets_all"] else 0.5), 2),
@@ -349,6 +351,32 @@ def recommend_ranked(prefs: Dict, ranking: List[Dict]) -> Dict:
         "alternatives": [r["id"] for r in ranking[1:3]],
         "tips": tips or ["Reserva con anticipación en horas pico."],
     }
+
+
+def suggestions(prefs: Dict, ranking: List[Dict]) -> List[str]:
+    """Si ningun espacio cumple todo, dice QUE cambiar para conseguir uno que si cumpla:
+    busca espacios a los que solo les falla un criterio."""
+    if not ranking or ranking[0]["meets_all"]:
+        return []
+    out = []
+    for r in ranking:
+        fails = [c["criterion"] for c in r["checks"] if not c["ok"]]
+        if len(fails) != 1:
+            continue
+        f = fails[0]
+        if f == "Presupuesto":
+            out.append(f"Si subes el presupuesto a ${r['price']:,.0f}, {r['name']} cumple todo.")
+        elif f == "Ubicación":
+            out.append(f"Si aceptas {r['location']}, {r['name']} cumple todo (${r['price']:,.0f}).")
+        elif f == "Capacidad":
+            out.append(f"Si son máximo {r['capacity']} personas, {r['name']} cumple todo.")
+        elif f == "Internet":
+            out.append(f"Si no necesitas internet, {r['name']} cumple todo.")
+        else:
+            out.append(f"Si quitas «{f}» de los servicios obligatorios, {r['name']} cumple todo.")
+        if len(out) == 3:
+            break
+    return out or ["Ningún espacio está a un solo cambio de cumplir: prueba ajustar varios criterios a la vez."]
 
 
 # ---------------------------------------------------------------- LAB 14: descripciones con opciones

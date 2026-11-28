@@ -459,6 +459,7 @@ async def ai_recommend(request: RecommendationRequest):
         "recommended_space": next((s for s in spaces if str(s.get("id")) == rec_id), None),
         "valid_id": rec_id in ids,  # el modelo no garantiza que el id exista
         "meets_all_criteria": bool(checked and checked["meets_all"]),
+        "suggestions": local.suggestions(prefs, ranking),  # que cambiar si nada cumple todo
         "ranking": ranking,
         "source": src,
     }

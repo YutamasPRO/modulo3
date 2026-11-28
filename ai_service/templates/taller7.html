@@ -304,6 +304,18 @@ let SPACES = [
     amenities:["Sala de reuniones","Espacio silencioso","Parqueadero"] },
   { id:"SPACE006", name:"Sala de Capacitación", location:"Pasto", price:900000, capacity:20, internet:false,
     amenities:["Proyector","Sala de reuniones","Parqueadero","Cafetería"] },
+  { id:"SPACE007", name:"Coworking Integral", location:"Mocoa", price:800000, capacity:10, internet:true,
+    amenities:["Sala de reuniones","Proyector","Aire acondicionado","Parqueadero","Cafetería","Espacio silencioso"] },
+  { id:"SPACE008", name:"Centro Empresarial", location:"Pasto", price:750000, capacity:12, internet:true,
+    amenities:["Sala de reuniones","Proyector","Aire acondicionado","Parqueadero","Cafetería","Espacio silencioso"] },
+  { id:"SPACE009", name:"Cabina Focus", location:"Pasto", price:180000, capacity:2, internet:true,
+    amenities:["Espacio silencioso","Aire acondicionado"] },
+  { id:"SPACE010", name:"Sala Ejecutiva", location:"Mocoa", price:500000, capacity:6, internet:true,
+    amenities:["Sala de reuniones","Proyector","Aire acondicionado","Cafetería"] },
+  { id:"SPACE011", name:"Estudio Creativo", location:"Pasto", price:300000, capacity:3, internet:true,
+    amenities:["Cafetería","Aire acondicionado","Parqueadero"] },
+  { id:"SPACE012", name:"Auditorio Amazonía", location:"Mocoa", price:1200000, capacity:40, internet:true,
+    amenities:["Proyector","Sala de reuniones","Parqueadero","Aire acondicionado","Cafetería"] },
 ];
 function renderCatalog(){
   $("#catCount").textContent = `${SPACES.length} espacios`;
@@ -326,6 +338,9 @@ const PRESETS = [
   { label:"Freelancer económico", purpose:"individual", people:1, budget:200000, loc:"Mocoa", net:true, needs:[] },
   { label:"Llamadas importantes", purpose:"llamadas", people:2, budget:300000, loc:"Cualquiera", net:true, needs:["Espacio silencioso"] },
   { label:"Capacitación de 15", purpose:"capacitacion", people:15, budget:1000000, loc:"Cualquiera", net:false, needs:["Proyector","Parqueadero"] },
+  { label:"Todo incluido", purpose:"reunion", people:8, budget:1000000, loc:"Cualquiera", net:true, needs:NEEDS.slice() },
+  { label:"Evento grande", purpose:"evento", people:35, budget:1500000, loc:"Mocoa", net:true, needs:["Proyector","Parqueadero"] },
+  { label:"Casi cumple (ver sugerencias)", purpose:"reunion", people:8, budget:600000, loc:"Mocoa", net:true, needs:NEEDS.slice() },
   { label:"Imposible (para probar)", purpose:"evento", people:30, budget:100000, loc:"Mocoa", net:true, needs:["Parqueadero"] },
 ];
 $("#recPresets").innerHTML = PRESETS.map((p, i) => `<button class="chip" data-pre="${i}">${esc(p.label)}</button>`).join("");
@@ -359,6 +374,8 @@ $("#recBtn").onclick = async () => {
       <span class="src ${d.valid_id ? "real" : "local"}">${d.valid_id ? "✔ El id existe" : "✖ El id no existe"}</span>
       <span class="src ${d.meets_all_criteria ? "real" : "local"}">${d.meets_all_criteria ? "✔ Cumple todos los criterios" : "⚠ No cumple todos los criterios"}</span></div>
     <h4>¿Por qué?</h4><p style="margin:0">${esc(r.reasoning)}</p>
+    ${(d.suggestions||[]).length ? `<div class="info" style="margin-top:12px;background:var(--warn-soft)"><span class="i" style="background:var(--warn)">!</span>
+      <div><b>¿Qué cambiar para que alguno cumpla todo?</b><ul>${d.suggestions.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div></div>` : ""}
     ${(r.tips||[]).length ? `<h4>Consejos</h4><ul style="margin:0;padding-left:20px">${r.tips.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
     <h4>Comparación de todos los espacios (validación del backend)</h4>
     <div class="tablewrap"><table class="rk"><tr><th>Espacio</th><th>Cumple</th><th>Criterios</th></tr>${rows}</table></div>
