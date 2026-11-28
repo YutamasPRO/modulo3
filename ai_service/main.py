@@ -165,15 +165,18 @@ class BookingIn(BaseModel):
 
 
 # ---------------------------------------------------------------- rutas base
+NO_CACHE = {"Cache-Control": "no-store, max-age=0"}  # el navegador siempre pide la ultima version
+
+
 @app.get("/", response_class=HTMLResponse)
 def index():
-    return (BASE_DIR / "templates" / "index.html").read_text(encoding="utf-8")
+    return HTMLResponse((BASE_DIR / "templates" / "index.html").read_text(encoding="utf-8"), headers=NO_CACHE)
 
 
 @app.get("/taller7", response_class=HTMLResponse, tags=["LAB 14 - IA"])
 def taller7():
     """Interfaz del Taller 7 (LAB 13 + LAB 14)."""
-    return (BASE_DIR / "templates" / "taller7.html").read_text(encoding="utf-8")
+    return HTMLResponse((BASE_DIR / "templates" / "taller7.html").read_text(encoding="utf-8"), headers=NO_CACHE)
 
 
 @app.get("/health")
