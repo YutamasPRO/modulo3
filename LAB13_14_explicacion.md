@@ -141,6 +141,25 @@ uvicorn main:app --reload        # o doble clic en iniciar_lab14.bat
 - `main` = archivo `main.py`, `app` = objeto FastAPI, `--reload` = reinicia al guardar cambios.
 - Swagger: **http://127.0.0.1:8000/docs**
 
+## 9.1 Interfaz web y links
+
+| Qué | Local | Desplegado en Render |
+|---|---|---|
+| Interfaz web (pestaña **☺ Comentarios IA**) | http://127.0.0.1:8000/ | `https://coworking-ai-service.onrender.com/` |
+| Swagger (documentación interactiva) | http://127.0.0.1:8000/docs | `https://coworking-ai-service.onrender.com/docs` |
+| Salud | http://127.0.0.1:8000/health | `https://coworking-ai-service.onrender.com/health` |
+
+La pestaña **Comentarios IA** (`templates/index.html`) permite:
+- Escribir un comentario (o usar ejemplos positivo / negativo / mixto) y analizarlo con `POST /ai/analyze-feedback`:
+  muestra el sentimiento general, barras de confianza en %, los aspectos con su opinión y las frases clave.
+- Probar con un clic `GET /health`, `POST /ai/recommend`, `POST /ai/generate-description` y la validación `422`,
+  viendo la solicitud JSON y la respuesta.
+- Abrir Swagger con el botón **Abrir Swagger /docs**.
+
+Despliegue: `render.yaml` incluye el servicio `coworking-ai-service` (`ai_service/Dockerfile`). En Render →
+*Blueprints* → sincronizar el repositorio y configurar `OPENAI_API_KEY`, `AZURE_ENDPOINT` y `AZURE_KEY` como
+variables de entorno (no se suben al repositorio).
+
 ## 10. Pruebas (Swagger)
 
 **Prueba 1 – `GET /health`** → `200`

@@ -53,6 +53,23 @@ services:
           name: catalog-events-redis
           property: connectionString
 
+  # AI Service (LAB 12-14): OpenAI + Azure AI Language, interfaz web y Swagger (/docs)
+  - type: web
+    name: coworking-ai-service
+    runtime: docker
+    dockerfilePath: ./ai_service/Dockerfile
+    dockerContext: ./ai_service
+    plan: free
+    region: oregon
+    healthCheckPath: /health
+    envVars:
+      - key: OPENAI_API_KEY
+        sync: false                          # Se configura en Render (no en el código)
+      - key: AZURE_ENDPOINT
+        sync: false
+      - key: AZURE_KEY
+        sync: false
+
   # Microservicio Analytics (MongoDB Atlas para métricas y telemetría)
   - type: web
     name: analytics-service

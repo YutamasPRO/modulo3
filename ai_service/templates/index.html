@@ -249,6 +249,7 @@
       <button data-view="home" class="on">⌂ Inicio</button>
       <button data-view="mine">Mis reservas <span class="badge" id="mineCount">0</span></button>
       <button data-view="lab">✦ Recomendar espacio</button>
+      <button data-view="feedback">☺ Comentarios IA</button>
     </nav>
     <div class="user">
       <span class="mode" id="mode">…</span>
@@ -425,6 +426,51 @@
       <button class="btn submit" id="aBtn">Analizar patrones</button>
     </div>
     <div class="card" id="aOut"><div class="empty">El análisis aparecerá aquí.</div></div>
+  </div>
+</section>
+
+<!-- ===================== LAB 13 / 14 ===================== -->
+<section data-page="feedback" hidden>
+  <div class="sec-h"><div><h2>Comentarios con IA — LAB 13 y LAB 14</h2><p>Azure AI Language analiza las opiniones de los usuarios · endpoints <code>/ai/*</code> de FastAPI</p></div>
+    <a class="btn ghost" href="/docs" target="_blank" rel="noopener" style="text-decoration:none">Abrir Swagger /docs ↗</a></div>
+  <div class="info" style="margin-bottom:18px">
+    <span class="i">?</span>
+    <span><b>¿Para qué sirve?</b> El usuario escribe su opinión sobre el coworking y el servicio la envía a
+      <b>Azure AI Language</b>, que devuelve el <b>sentimiento</b> (positivo, neutral, negativo o mixto), la <b>confianza</b>,
+      los <b>aspectos</b> (internet, atención, sillas…) y las <b>frases clave</b>. El correo del usuario nunca se envía a Azure.</span>
+  </div>
+  <div class="flow">
+    <span class="n">Interfaz web</span><span class="a">→</span><span class="n">POST /ai/analyze-feedback</span><span class="a">→</span>
+    <span class="n">azure_client.py</span><span class="a">→</span><span class="n">Azure AI Language</span><span class="a">→</span><span class="n">Sentimiento + aspectos</span>
+  </div>
+
+  <div class="lab">
+    <div class="card">
+      <h3>analyze_sentiment() + extract_key_phrases()</h3>
+      <p class="help">language="es" · show_opinion_mining=True · máx. 5000 caracteres</p>
+      <label>Espacio</label><select class="in" id="fbSpace"></select>
+      <label>Comentario</label>
+      <textarea class="in" id="fbText" rows="5" maxlength="5000">El espacio es excelente, tiene internet rápido y las instalaciones son cómodas, pero la atención al cliente es muy lenta.</textarea>
+      <div style="display:flex;margin-top:8px;flex-wrap:wrap;gap:6px">
+        <button class="btn ghost" data-fb="pos">Ejemplo positivo</button>
+        <button class="btn ghost" data-fb="neg">Ejemplo negativo</button>
+        <button class="btn ghost" data-fb="mix">Ejemplo mixto</button>
+      </div>
+      <button class="btn submit" id="fbBtn">Analizar comentario</button>
+    </div>
+    <div class="card" id="fbOut"><div class="empty">El sentimiento, los aspectos y las frases clave aparecerán aquí.</div></div>
+  </div>
+
+  <div class="lab">
+    <div class="card">
+      <h3>Probar los endpoints del LAB 14</h3>
+      <p class="help">Envía los JSON de la guía y muestra la respuesta del servicio</p>
+      <button class="btn ghost submit" data-ep="health">GET /health</button>
+      <button class="btn ghost submit" data-ep="recommend">POST /ai/recommend</button>
+      <button class="btn ghost submit" data-ep="describe">POST /ai/generate-description</button>
+      <button class="btn ghost submit" data-ep="invalid">POST /ai/analyze-feedback (texto vacío → 422)</button>
+    </div>
+    <div class="card" id="epOut"><div class="empty">Elige un endpoint para ver la solicitud y la respuesta.</div></div>
   </div>
 </section>
 </main>
@@ -784,6 +830,72 @@ $("#aBtn").onclick = async () => {
   }catch(e){ $("#aOut").innerHTML = `<div class="err">${esc(e.message)}</div>`; }
 };
 
+/* ===================== LAB 13/14: comentarios ===================== */
+const FB = {
+  pos: "El coworking es excelente: el internet es muy rápido, las sillas son cómodas y el personal es muy amable.",
+  neg: "La conexión a internet es muy lenta, la sala estaba sucia y la atención del personal fue pésima.",
+  mix: "El espacio de coworking es excelente. La conexión a internet es muy rápida, pero las sillas son incómodas y la atención del personal es demasiado lenta.",
+};
+const SENT = { positive: ["Positivo", "var(--ok)"], negative: ["Negativo", "var(--bad)"],
+               neutral: ["Neutral", "var(--muted)"], mixed: ["Mixto", "var(--warn)"] };
+const fbSrc = s => s === "azure" ? '<span class="src openai">Respuesta de Azure AI Language</span>'
+                                 : '<span class="src local">Modo local · sin claves de Azure</span>';
+const pct = v => `${Math.round((v || 0) * 100)}%`;
+$$("[data-fb]").forEach(b => b.onclick = () => $("#fbText").value = FB[b.dataset.fb]);
+
+$("#fbBtn").onclick = async () => {
+  const text = $("#fbText").value.trim();
+  if(text.length < 3){ $("#fbOut").innerHTML = `<div class="err">Escribe un comentario (mínimo 3 caracteres).</div>`; return; }
+  const btn = $("#fbBtn"); busy(btn, true, "Analizando…"); const t0 = performance.now();
+  try{
+    const d = await api("/ai/analyze-feedback", { method: "POST", body: { text, space_id: $("#fbSpace").value } });
+    const s = d.sentiment, [lbl, col] = SENT[s.sentiment] || [s.sentiment, "var(--ink)"];
+    const bars = ["positive","neutral","negative"].map(k => `
+      <div class="chart"><div class="r"><span>${SENT[k][0]}</span>
+        <div class="conf" style="margin:0"><i style="width:${pct(s.confidence[k])};background:${SENT[k][1]}"></i></div><b>${pct(s.confidence[k])}</b></div></div>`).join("");
+    const aspects = (s.aspects || []).map(a => {
+      const [al, ac] = SENT[a.sentiment] || [a.sentiment, "var(--ink)"];
+      return `<div class="tag" style="display:flex;justify-content:space-between;gap:10px;margin:5px 0">
+        <span><b>${esc(a.aspect)}</b>${(a.opinions||[]).length ? " — " + esc(a.opinions.join(", ")) : ""}</span>
+        <b style="color:${ac}">${al}</b></div>`;
+    }).join("") || '<div class="empty">Azure no identificó aspectos concretos.</div>';
+    $("#fbOut").innerHTML = `${fbSrc(d.source)}
+      <div style="margin:14px 0 6px;font-size:13px;color:var(--muted)">Sentimiento general</div>
+      <div style="font-size:28px;font-weight:800;color:${col}">${lbl}</div>
+      <h4 style="margin:14px 0 4px">Confianza (valores 0–1 mostrados en %)</h4>${bars}
+      <h4 style="margin:16px 0 4px">Aspectos identificados</h4>${aspects}
+      <h4 style="margin:16px 0 6px">Frases clave</h4>
+      <div style="display:flex;flex-wrap:wrap;gap:6px">${(d.key_phrases||[]).map(k => `<span class="tag">${esc(k)}</span>`).join("")}</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:12px">${Math.round(performance.now() - t0)} ms · espacio ${esc(d.space_id)}</div>${rawHtml(d)}`;
+  }catch(e){ $("#fbOut").innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+  finally{ busy(btn, false); }
+};
+
+const EP = {
+  health: ["GET", "/health"],
+  recommend: ["POST", "/ai/recommend", {
+    user_preferences: { budget: 500000, location: "Mocoa", capacity: 4, internet: true },
+    available_spaces: [
+      { id: "SPACE001", name: "Coworking Centro", price: 350000, capacity: 4, internet: true },
+      { id: "SPACE002", name: "Coworking Premium", price: 600000, capacity: 8, internet: true }] }],
+  describe: ["POST", "/ai/generate-description", { name: "Coworking Centro", location: "Mocoa, Putumayo", capacity: 4,
+    price: 350000, amenities: ["Internet de alta velocidad", "Aire acondicionado", "Sala de reuniones", "Cafetería"] }],
+  invalid: ["POST", "/ai/analyze-feedback", { text: "" }],
+};
+$$("[data-ep]").forEach(b => b.onclick = async () => {
+  const [method, path, body] = EP[b.dataset.ep];
+  $("#epOut").innerHTML = `<div class="empty"><span class="spin" style="border-color:var(--brand);border-right-color:transparent"></span>Enviando…</div>`;
+  const r = await fetch(path, { method, headers: {"Content-Type":"application/json"}, body: body ? JSON.stringify(body) : undefined });
+  const data = await r.json().catch(() => ({}));
+  const ok = r.status < 400 || b.dataset.ep === "invalid";
+  $("#epOut").innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+      <b>${method} ${esc(path)}</b><span class="src ${r.ok ? "openai" : "local"}">HTTP ${r.status}</span></div>
+    ${b.dataset.ep === "invalid" ? `<p class="help" style="margin-top:8px">${r.status === 422 ? "✔ La validación rechazó el comentario vacío" : "✖ Se esperaba 422"}</p>` : ""}
+    ${body ? `<h4 style="margin:12px 0 4px">Solicitud</h4><pre>${esc(JSON.stringify(body, null, 2))}</pre>` : ""}
+    <h4 style="margin:12px 0 4px">Respuesta</h4><pre>${esc(JSON.stringify(data, null, 2))}</pre>
+    ${ok ? "" : '<div class="err">El endpoint respondió con error.</div>'}`;
+});
+
 /* ===================== arranque ===================== */
 async function refreshAll(){
   await onFormChange($("#fStart").value);
@@ -798,6 +910,7 @@ async function refreshAll(){
   m.title = h.mode === "openai" ? "Las respuestas vienen de OpenAI" : "Agrega OPENAI_API_KEY en ai_service/.env para usar la IA real";
   $("#engine").textContent = h.mode === "openai" ? `OpenAI · ${h.model}` : "Modo local · sin API key";
   renderSpaces();
+  $("#fbSpace").innerHTML = spaces.map(s => `<option value="${esc(s.id)}">${esc(s.name)} (${esc(s.id)})</option>`).join("");
   $("#fDate").min = h.today; $("#fDate").value = h.today;
   $("#aUsage").value = JSON.stringify(await api("/api/usage-sample"), null, 2);
   const u = store.get("cowork_user");
