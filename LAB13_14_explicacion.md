@@ -160,6 +160,26 @@ Despliegue: `render.yaml` incluye el servicio `coworking-ai-service` (`ai_servic
 *Blueprints* → sincronizar el repositorio y configurar `OPENAI_API_KEY`, `AZURE_ENDPOINT` y `AZURE_KEY` como
 variables de entorno (no se suben al repositorio).
 
+### Opciones de la interfaz `/taller7`
+
+**Recomendar espacio** (`POST /ai/recommend`) — *para qué sirve:* el usuario dice qué necesita y la IA elige el espacio
+más adecuado y explica por qué, sin revisar uno por uno.
+- Preferencias: **propósito** (reunión, trabajo individual, capacitación, llamadas, evento), **personas**, **presupuesto**,
+  **ubicación** (Mocoa, Pasto o cualquiera), **internet** y **servicios obligatorios** (sala de reuniones, proyector,
+  aire acondicionado, parqueadero, cafetería, espacio silencioso).
+- **Escenarios de ejemplo** con un clic (incluye uno imposible para ver qué pasa cuando ningún espacio cumple).
+- Catálogo de 6 espacios (editable en JSON).
+- **Validación del backend** (`ranking`): compara todos los espacios contra cada criterio (✔/✖ y % de cumplimiento).
+  La IA sugiere y el backend comprueba (`valid_id`, `meets_all_criteria`).
+
+**Generar descripción** (`POST /ai/generate-description`) — *para qué sirve:* crear textos de venta listos para publicar.
+- **Tono:** profesional, cercano, juvenil, premium.
+- **Público:** freelancers, empresas, estudiantes, nómadas digitales.
+- **Canal:** página web, Instagram (emojis + hashtags), WhatsApp (mensaje corto).
+- **Extensión:** corta (≤ 40), media (≤ 80), larga (≤ 120 palabras) · **Idioma:** español o inglés.
+- Vista previa según el canal, contador de palabras contra el límite y botón **Copiar**.
+- Opciones inválidas (p. ej. `"tone": "malo"`) → `422`.
+
 ## 10. Pruebas (Swagger)
 
 **Prueba 1 – `GET /health`** → `200`

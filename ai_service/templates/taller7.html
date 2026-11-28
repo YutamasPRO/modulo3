@@ -62,6 +62,31 @@
   table{width:100%;border-collapse:collapse;font-size:14px} td,th{text-align:left;padding:8px;border-bottom:1px solid var(--line)}
   code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:12.5px}
   .meta{font-size:12px;color:var(--muted);margin-top:10px}
+  .info{display:flex;gap:12px;background:var(--brand-soft);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 14px;font-size:14px}
+  .info .i{flex:none;width:24px;height:24px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:800;font-size:13px}
+  .info ul{margin:4px 0 0;padding-left:18px}
+  .checks{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px}
+  .checks label{display:flex;gap:7px;align-items:center;font-weight:500;margin:0;font-size:13.5px;border:1px solid var(--line);border-radius:9px;padding:7px 9px;cursor:pointer}
+  .checks input{accent-color:var(--brand)}
+  select.in{appearance:auto}
+  .cat{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:6px}
+  .sp{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12.5px;background:var(--soft)}
+  .sp b{display:block;font-size:13px}
+  .rk{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
+  .rk td,.rk th{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+  .rk tr.win{background:var(--ok-soft)}
+  .score{height:7px;background:var(--soft);border-radius:99px;overflow:hidden;width:70px;margin-top:4px}
+  .score i{display:block;height:100%;background:var(--brand)}
+  .ck{display:inline-block;font-size:11.5px;border-radius:6px;padding:2px 6px;margin:2px 3px 0 0}
+  .ck.y{background:var(--ok-soft);color:var(--ok)} .ck.n{background:var(--bad-soft);color:var(--bad)}
+  .tablewrap{overflow-x:auto}
+  .preview{border-radius:14px;padding:14px 16px;margin:12px 0;white-space:pre-wrap;line-height:1.65;font-size:15px}
+  .preview.web{border-left:4px solid var(--brand);background:var(--soft)}
+  .preview.whatsapp{background:#dcf8c6;color:#111;border-radius:14px 14px 14px 4px;max-width:520px}
+  .preview.instagram{background:var(--soft);border:1px solid var(--line)}
+  .ighd{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13px;margin-bottom:8px}
+  .ighd i{width:26px;height:26px;border-radius:50%;background:linear-gradient(45deg,#f59e0b,#ec4899,#8b5cf6)}
+  .copy{border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:13px;padding:6px 12px;border-radius:8px;cursor:pointer}
   .spin{display:inline-block;width:13px;height:13px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:s 1s linear infinite;vertical-align:-2px;margin-right:6px}
   @keyframes s{to{transform:rotate(360deg)}}
   @media (max-width:860px){ .grid{grid-template-columns:1fr} }
@@ -93,7 +118,9 @@
 
   <!-- 1. Comentarios -->
   <h2>1 · Analizar comentario <small>POST /ai/analyze-feedback · LAB 13</small></h2>
-  <p class="sub">Sentimiento general, confianza, aspectos (opinion mining) y frases clave. El correo no se envía a Azure.</p>
+  <div class="info"><span class="i">?</span><div><b>¿Para qué sirve?</b> El coworking recibe muchas opiniones y no
+    alcanza a leerlas todas. Azure las clasifica en <b>positivo, negativo, neutral o mixto</b> y dice <b>de qué habla</b> el usuario
+    (internet, atención, sillas…) y si lo dice bien o mal. Así se sabe qué mejorar. El correo del usuario no se envía a Azure.</div></div>
   <div class="grid">
     <div class="card">
       <label for="fbText">Comentario del usuario</label>
@@ -114,21 +141,55 @@
 
   <!-- 2. Recomendación -->
   <h2>2 · Recomendar espacio <small>POST /ai/recommend · LAB 14</small></h2>
-  <p class="sub">Preferencias del usuario y espacios disponibles (JSON de la guía, puedes editarlo).</p>
+  <div class="info"><span class="i">?</span><div><b>¿Para qué sirve?</b> El usuario no tiene que revisar todos los espacios uno por uno:
+    dice qué necesita y la IA elige el más adecuado y explica por qué. Después, el <b>backend verifica</b> la respuesta comparando
+    cada espacio contra cada criterio (tabla de abajo), porque la IA puede equivocarse.
+    <ul><li><b>Presupuesto</b> y <b>personas</b>: que alcance la plata y el cupo.</li>
+    <li><b>Ubicación</b> y <b>servicios</b>: lo que el usuario considera obligatorio.</li>
+    <li><b>Propósito</b>: cambia los consejos (no es lo mismo una reunión que una capacitación).</li></ul></div></div>
   <div class="grid">
     <div class="card">
-      <label for="recJson">Solicitud (JSON)</label>
-      <textarea class="in mono" id="recJson" rows="16"></textarea>
+      <label>Escenarios de ejemplo</label>
+      <div class="chips" id="recPresets"></div>
+      <label for="rPurpose">Propósito</label>
+      <select class="in" id="rPurpose">
+        <option value="reunion">Reunión con clientes o equipo</option>
+        <option value="individual">Trabajo individual</option>
+        <option value="capacitacion">Capacitación o taller</option>
+        <option value="llamadas">Llamadas y videollamadas</option>
+        <option value="evento">Evento</option>
+      </select>
+      <div class="row">
+        <div><label for="rPeople">Personas</label><input class="in" id="rPeople" type="number" min="1" value="4"></div>
+        <div><label for="rBudget">Presupuesto (COP/mes)</label><input class="in" id="rBudget" type="number" min="0" step="50000" value="500000"></div>
+      </div>
+      <label for="rLoc">Ubicación</label>
+      <select class="in" id="rLoc"><option>Mocoa</option><option>Pasto</option><option>Cualquiera</option></select>
+      <label>Servicios obligatorios</label>
+      <div class="checks" id="rNeeds"></div>
+      <label>Espacios disponibles <span style="font-weight:500;color:var(--muted)">(<span id="catCount"></span>)</span></label>
+      <div class="cat" id="cat"></div>
+      <details><summary>Editar espacios (JSON avanzado)</summary>
+        <textarea class="in mono" id="catJson" rows="10" style="margin-top:8px"></textarea>
+        <button class="copy" id="catApply" style="margin-top:6px">Aplicar cambios</button></details>
       <button class="btn" id="recBtn">Pedir recomendación</button>
     </div>
-    <div class="card" id="recOut"><div class="empty">La recomendación aparecerá aquí.</div></div>
+    <div class="card" id="recOut"><div class="empty">Elige un escenario o llena las preferencias y pide la recomendación.</div></div>
   </div>
 
   <!-- 3. Descripción -->
   <h2>3 · Generar descripción <small>POST /ai/generate-description · LAB 14</small></h2>
-  <p class="sub">Descripción comercial del espacio a partir de sus datos.</p>
+  <div class="info"><span class="i">?</span><div><b>¿Para qué sirve?</b> Escribir textos de venta para cada espacio toma tiempo.
+    Con los datos del espacio, la IA redacta la descripción lista para publicar, adaptada a <b>quién la va a leer</b> y
+    <b>dónde se va a publicar</b>:
+    <ul><li><b>Tono</b>: profesional, cercano, juvenil o premium.</li>
+    <li><b>Público</b>: freelancers, empresas, estudiantes o nómadas digitales.</li>
+    <li><b>Canal</b>: página web, Instagram (emojis y hashtags) o WhatsApp (mensaje corto).</li>
+    <li><b>Extensión</b> e <b>idioma</b>: corta, media o larga · español o inglés (turistas).</li></ul></div></div>
   <div class="grid">
     <div class="card">
+      <label for="dPick">Cargar un espacio del catálogo</label>
+      <select class="in" id="dPick"></select>
       <label for="dName">Nombre</label><input class="in" id="dName" value="Coworking Centro">
       <label for="dLoc">Ubicación</label><input class="in" id="dLoc" value="Mocoa, Putumayo">
       <div class="row">
@@ -137,6 +198,22 @@
       </div>
       <label for="dAm">Servicios (separados por coma)</label>
       <input class="in" id="dAm" value="Internet de alta velocidad, Aire acondicionado, Sala de reuniones, Cafetería">
+      <div class="row">
+        <div><label for="dTone">Tono</label><select class="in" id="dTone">
+          <option value="profesional">Profesional</option><option value="cercano">Cercano</option>
+          <option value="juvenil">Juvenil</option><option value="premium">Premium</option></select></div>
+        <div><label for="dAud">Público</label><select class="in" id="dAud">
+          <option value="freelancers">Freelancers</option><option value="empresas">Empresas</option>
+          <option value="estudiantes">Estudiantes</option><option value="nomadas">Nómadas digitales</option></select></div>
+      </div>
+      <div class="row">
+        <div><label for="dChan">Canal</label><select class="in" id="dChan">
+          <option value="web">Página web</option><option value="instagram">Instagram</option><option value="whatsapp">WhatsApp</option></select></div>
+        <div><label for="dLen">Extensión</label><select class="in" id="dLen">
+          <option value="corta">Corta (≤ 40 palabras)</option><option value="media" selected>Media (≤ 80)</option><option value="larga">Larga (≤ 120)</option></select></div>
+      </div>
+      <label for="dLang">Idioma</label>
+      <select class="in" id="dLang"><option value="es">Español</option><option value="en">Inglés</option></select>
       <button class="btn" id="dBtn">Generar descripción</button>
     </div>
     <div class="card" id="dOut"><div class="empty">La descripción aparecerá aquí.</div></div>
@@ -211,39 +288,112 @@ $("#fbBtn").onclick = async () => {
     <div class="meta">${d._ms} ms · space_id ${esc(d.space_id)}</div>${raw(d)}`;
 };
 
+/* ---- catálogo de espacios (compartido por las secciones 2 y 3) ---- */
+const money = n => "$" + Number(n).toLocaleString("es-CO");
+const NEEDS = ["Sala de reuniones", "Proyector", "Aire acondicionado", "Parqueadero", "Cafetería", "Espacio silencioso"];
+let SPACES = [
+  { id:"SPACE001", name:"Coworking Centro", location:"Mocoa", price:350000, capacity:4, internet:true,
+    amenities:["Sala de reuniones","Aire acondicionado","Cafetería"] },
+  { id:"SPACE002", name:"Coworking Premium", location:"Mocoa", price:600000, capacity:8, internet:true,
+    amenities:["Sala de reuniones","Proyector","Aire acondicionado","Parqueadero","Cafetería"] },
+  { id:"SPACE003", name:"Oficina Silenciosa", location:"Mocoa", price:250000, capacity:2, internet:true,
+    amenities:["Espacio silencioso","Aire acondicionado"] },
+  { id:"SPACE004", name:"Escritorio Flex", location:"Mocoa", price:150000, capacity:1, internet:true,
+    amenities:["Cafetería","Lockers"] },
+  { id:"SPACE005", name:"Hub Digital", location:"Pasto", price:450000, capacity:6, internet:true,
+    amenities:["Sala de reuniones","Espacio silencioso","Parqueadero"] },
+  { id:"SPACE006", name:"Sala de Capacitación", location:"Pasto", price:900000, capacity:20, internet:false,
+    amenities:["Proyector","Sala de reuniones","Parqueadero","Cafetería"] },
+];
+function renderCatalog(){
+  $("#catCount").textContent = `${SPACES.length} espacios`;
+  $("#cat").innerHTML = SPACES.map(s => `<div class="sp"><b>${esc(s.name)}</b>${esc(s.location || "—")} · ${esc(s.capacity)} pers.<br>${money(s.price)}/mes${s.internet ? " · wifi" : ""}</div>`).join("");
+  $("#catJson").value = JSON.stringify(SPACES, null, 2);
+  $("#dPick").innerHTML = SPACES.map((s, i) => `<option value="${i}">${esc(s.name)} — ${esc(s.location)}</option>`).join("");
+}
+$("#catApply").onclick = () => {
+  try{ const v = JSON.parse($("#catJson").value); if(!Array.isArray(v) || !v.length) throw 0; SPACES = v; renderCatalog(); }
+  catch{ $("#recOut").innerHTML = `<div class="err">El JSON de espacios no es válido (debe ser una lista).</div>`; }
+};
+$("#rNeeds").innerHTML = `<label><input type="checkbox" id="rNet" checked> Internet</label>` +
+  NEEDS.map(n => `<label><input type="checkbox" value="${esc(n)}"> ${esc(n)}</label>`).join("");
+renderCatalog();
+
 /* ---- 2. recomendación ---- */
-$("#recJson").value = JSON.stringify({
-  user_preferences: { budget: 500000, location: "Mocoa", capacity: 4, internet: true },
-  available_spaces: [
-    { id: "SPACE001", name: "Coworking Centro", price: 350000, capacity: 4, internet: true },
-    { id: "SPACE002", name: "Coworking Premium", price: 600000, capacity: 8, internet: true } ] }, null, 2);
+const PRESETS = [
+  { label:"Ejemplo de la guía", purpose:"reunion", people:4, budget:500000, loc:"Mocoa", net:true, needs:[] },
+  { label:"Reunión con clientes", purpose:"reunion", people:5, budget:700000, loc:"Mocoa", net:true, needs:["Sala de reuniones","Proyector"] },
+  { label:"Freelancer económico", purpose:"individual", people:1, budget:200000, loc:"Mocoa", net:true, needs:[] },
+  { label:"Llamadas importantes", purpose:"llamadas", people:2, budget:300000, loc:"Cualquiera", net:true, needs:["Espacio silencioso"] },
+  { label:"Capacitación de 15", purpose:"capacitacion", people:15, budget:1000000, loc:"Cualquiera", net:false, needs:["Proyector","Parqueadero"] },
+  { label:"Imposible (para probar)", purpose:"evento", people:30, budget:100000, loc:"Mocoa", net:true, needs:["Parqueadero"] },
+];
+$("#recPresets").innerHTML = PRESETS.map((p, i) => `<button class="chip" data-pre="${i}">${esc(p.label)}</button>`).join("");
+document.querySelectorAll("[data-pre]").forEach(b => b.onclick = () => {
+  const p = PRESETS[b.dataset.pre];
+  $("#rPurpose").value = p.purpose; $("#rPeople").value = p.people; $("#rBudget").value = p.budget; $("#rLoc").value = p.loc;
+  $("#rNet").checked = p.net;
+  document.querySelectorAll("#rNeeds input[value]").forEach(c => c.checked = p.needs.includes(c.value));
+  $("#recBtn").click();
+});
+function recBody(){
+  return { user_preferences: {
+      purpose: $("#rPurpose").value, capacity: Number($("#rPeople").value) || 1,
+      budget: Number($("#rBudget").value) || null, location: $("#rLoc").value, internet: $("#rNet").checked,
+      needs: [...document.querySelectorAll("#rNeeds input[value]:checked")].map(c => c.value) },
+    available_spaces: SPACES };
+}
 $("#recBtn").onclick = async () => {
-  const out = $("#recOut"); let body;
-  try{ body = JSON.parse($("#recJson").value); }catch{ out.innerHTML = `<div class="err">El JSON no es válido.</div>`; return; }
+  const out = $("#recOut"), body = recBody();
   const d = await call($("#recBtn"), out, "/ai/recommend", body); if(!d) return;
   const r = d.recommendation || {}, s = d.recommended_space;
+  const rows = (d.ranking || []).map((x, i) => `<tr class="${x.id === r.recommended_space_id ? "win" : ""}">
+      <td><b>${i + 1}. ${esc(x.name)}</b>${x.id === r.recommended_space_id ? " ⭐" : ""}<br><span class="meta">${esc(x.location || "")} · ${x.price != null ? money(x.price) : ""}</span></td>
+      <td>${x.score}%<div class="score"><i style="width:${x.score}%"></i></div></td>
+      <td>${x.checks.map(c => `<span class="ck ${c.ok ? "y" : "n"}" title="${esc(c.detail)}">${c.ok ? "✔" : "✖"} ${esc(c.criterion)}</span>`).join("")}</td></tr>`).join("");
   out.innerHTML = `${srcTag(d.source)}
     <div class="meta" style="margin-top:12px">Espacio recomendado</div>
     <div class="big">${esc(s ? s.name : r.recommended_space_id)}</div>
-    <div class="chips"><span class="tag">id ${esc(r.recommended_space_id)}</span>
-      ${s && s.price != null ? `<span class="tag">$${Number(s.price).toLocaleString("es-CO")}</span>` : ""}
-      ${s && s.capacity != null ? `<span class="tag">${esc(s.capacity)} personas</span>` : ""}
-      <span class="src ${d.valid_id ? "real" : "local"}">${d.valid_id ? "✔ El id existe en la lista" : "✖ El id no existe en la lista"}</span></div>
-    <h4>Razón</h4><p style="margin:0">${esc(r.reasoning)}</p>
-    ${(r.alternatives||[]).length ? `<h4>Alternativas</h4><div class="chips">${r.alternatives.map(a => `<span class="tag">${esc(a)}</span>`).join("")}</div>` : ""}
+    <div class="chips">
+      ${s ? `<span class="tag">${esc(s.location || "")}</span><span class="tag">${money(s.price)}/mes</span><span class="tag">${esc(s.capacity)} personas</span>` : ""}
+      <span class="src ${d.valid_id ? "real" : "local"}">${d.valid_id ? "✔ El id existe" : "✖ El id no existe"}</span>
+      <span class="src ${d.meets_all_criteria ? "real" : "local"}">${d.meets_all_criteria ? "✔ Cumple todos los criterios" : "⚠ No cumple todos los criterios"}</span></div>
+    <h4>¿Por qué?</h4><p style="margin:0">${esc(r.reasoning)}</p>
     ${(r.tips||[]).length ? `<h4>Consejos</h4><ul style="margin:0;padding-left:20px">${r.tips.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
-    <div class="meta">${d._ms} ms</div>${raw(d)}`;
+    <h4>Comparación de todos los espacios (validación del backend)</h4>
+    <div class="tablewrap"><table class="rk"><tr><th>Espacio</th><th>Cumple</th><th>Criterios</th></tr>${rows}</table></div>
+    <div class="meta">${d._ms} ms · confianza ${pct(r.confidence)}</div>
+    <details><summary>Ver JSON enviado</summary><pre>${esc(JSON.stringify(body, null, 2))}</pre></details>${raw(d)}`;
 };
 
 /* ---- 3. descripción ---- */
+$("#dPick").onchange = () => {
+  const s = SPACES[$("#dPick").value]; if(!s) return;
+  $("#dName").value = s.name; $("#dLoc").value = s.location || ""; $("#dCap").value = s.capacity;
+  $("#dPrice").value = s.price ?? ""; $("#dAm").value = (s.amenities || []).join(", ");
+};
 $("#dBtn").onclick = async () => {
   const out = $("#dOut");
   const body = { name: $("#dName").value.trim(), location: $("#dLoc").value.trim() || null,
     capacity: Number($("#dCap").value), price: $("#dPrice").value === "" ? null : Number($("#dPrice").value),
-    amenities: $("#dAm").value.split(",").map(x => x.trim()).filter(Boolean) };
+    amenities: $("#dAm").value.split(",").map(x => x.trim()).filter(Boolean),
+    tone: $("#dTone").value, audience: $("#dAud").value, length: $("#dLen").value,
+    language: $("#dLang").value, channel: $("#dChan").value };
   const d = await call($("#dBtn"), out, "/ai/generate-description", body); if(!d) return;
-  out.innerHTML = `${srcTag(d.source)}<div class="desc">${esc(d.description)}</div>
-    <div class="meta">${d.description.split(/\s+/).length} palabras · ${d._ms} ms</div>${raw(d)}`;
+  const sel = id => $(id).options[$(id).selectedIndex].text;
+  const head = d.options.channel === "instagram" ? `<div class="ighd"><i></i>coworking_${esc(body.name.toLowerCase().replace(/\W+/g, "_"))}</div>` : "";
+  const within = d.words <= d.word_limit;
+  out.innerHTML = `${srcTag(d.source)}
+    <div class="chips" style="margin-top:10px">
+      <span class="tag">Tono: ${esc(sel("#dTone"))}</span><span class="tag">Público: ${esc(sel("#dAud"))}</span>
+      <span class="tag">Canal: ${esc(sel("#dChan"))}</span><span class="tag">${esc(sel("#dLang"))}</span></div>
+    <div class="preview ${esc(d.options.channel)}">${head}${esc(d.description)}</div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+      <span class="src ${within ? "real" : "local"}">${d.words} / ${d.word_limit} palabras ${within ? "✔" : "⚠"}</span>
+      <button class="copy" id="dCopy">Copiar texto</button></div>
+    <div class="meta">${d._ms} ms · cambia el tono, el público o el canal y vuelve a generar para comparar</div>${raw(d)}`;
+  $("#dCopy").onclick = () => navigator.clipboard.writeText(d.description).then(
+    () => $("#dCopy").textContent = "✔ Copiado", () => $("#dCopy").textContent = "No se pudo copiar");
 };
 </script>
 </body>

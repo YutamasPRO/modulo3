@@ -40,11 +40,15 @@ Preferencias del usuario:
 - Numero de personas: {user_preferences.get('people', 1)}
 - Notas adicionales: {user_preferences.get('notes', 'Ninguna')}
 
+Preferencias completas (JSON):
+{json.dumps(user_preferences, ensure_ascii=False)}
+
 Espacios disponibles:
 {json.dumps(available_spaces, indent=2, ensure_ascii=False)}
 
-Recomienda el mejor espacio. Considera capacidad, costo total
-(price_per_hour x horas) frente al presupuesto y las notas del usuario.
+Recomienda el mejor espacio. Considera capacidad, costo frente al presupuesto
+(si hay price_per_hour, costo = price_per_hour x horas; si hay price, comparalo directo),
+ubicacion, servicios requeridos (needs), proposito (purpose) y las notas del usuario.
 Usa SOLO ids que existan en la lista de espacios disponibles.
 
 Responde en JSON con este formato:
@@ -74,8 +78,20 @@ Responde en JSON con este formato:
     return result
 
 
+TONES = {"profesional": "profesional y confiable", "cercano": "cercano y amigable",
+         "juvenil": "juvenil, fresco y con energia", "premium": "elegante, exclusivo y sofisticado"}
+AUDIENCES = {"freelancers": "freelancers", "empresas": "equipos de empresa", "estudiantes": "estudiantes",
+             "nomadas": "nomadas digitales"}
+CHANNELS = {"web": "la pagina web (sin emojis)", "instagram": "una publicacion de Instagram (con emojis y 3-5 hashtags al final)",
+            "whatsapp": "un mensaje de WhatsApp (breve, cercano, con un emoji y una invitacion a escribir)"}
+WORDS = {"corta": 40, "media": 80, "larga": 120}
+
+
 async def generate_space_description(space: Dict) -> str:
-    """Genera una descripcion comercial atractiva para un espacio."""
+    """Genera una descripcion comercial atractiva para un espacio.
+    LAB 14: acepta opciones tone, audience, length, language y channel (con valores por defecto)."""
+    words = WORDS.get(space.get("length"), 100)
+    language = "ingles" if space.get("language") == "en" else "espanol"
     prompt = f"""
 Escribe una descripcion comercial para este espacio de coworking:
 
@@ -86,16 +102,19 @@ Precio: ${space.get('price_per_hour', space.get('price'))}
 Servicios: {', '.join(space.get('amenities', [])) or 'No especificados'}
 
 Requisitos:
-- Maximo 100 palabras
+- Maximo {words} palabras
+- Escrita en {language}
 - Destaca los beneficios
-- Tono profesional y amigable
+- Tono {TONES.get(space.get('tone'), 'profesional y amigable')}
+- Dirigida a {AUDIENCES.get(space.get('audience'), 'profesionales')}
+- Pensada para {CHANNELS.get(space.get('channel'), 'la pagina web')}
 """
 
     response = await client.chat.completions.create(
         model=MODEL,
         messages=[{"role": "user", "content": prompt}],
         temperature=0.7,
-        max_tokens=150,
+        max_tokens=int(words * 2.2) + 40,
     )
 
     return response.choices[0].message.content.strip()

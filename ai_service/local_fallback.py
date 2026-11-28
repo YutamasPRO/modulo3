@@ -271,3 +271,151 @@ def key_phrases(text: str) -> List[str]:
     q = _norm(text)
     found = [a for a, words in ASPECT_WORDS.items() if any(w in q for w in words)]
     return found or [w for w in re.findall(r"[a-z]{6,}", q)[:5]]
+
+
+# ---------------------------------------------------------------- LAB 14: recomendacion por criterios
+PURPOSE_TIPS = {
+    "reunion": "Reserva 15 minutos extra para preparar la sala y probar la pantalla o el proyector.",
+    "individual": "Si trabajas solo, un puesto más pequeño suele ser más económico y silencioso.",
+    "capacitacion": "Confirma que haya proyector y sillas suficientes para todos los asistentes.",
+    "llamadas": "Para llamadas importantes prioriza un espacio silencioso o insonorizado.",
+    "evento": "Revisa con anticipación la capacidad máxima y los servicios de cafetería.",
+}
+
+
+def rank_spaces(prefs: Dict, spaces: List[Dict]) -> List[Dict]:
+    """Evalua TODOS los espacios contra las preferencias. Es la validacion del backend:
+    se usa tanto con OpenAI (para verificar) como en modo local (para recomendar)."""
+    budget = prefs.get("budget")
+    people = prefs.get("capacity") or prefs.get("people") or 1
+    location = _norm(str(prefs.get("location") or ""))
+    needs = [n for n in prefs.get("needs", []) if n]
+    ranked = []
+    for s in spaces:
+        price = s.get("price", s.get("price_per_hour"))
+        amen = _norm(" ".join(s.get("amenities", [])))
+        checks = []
+        if budget:
+            ok = price is not None and price <= budget
+            detail = f"${price:,.0f} {'≤' if ok else '>'} ${budget:,.0f}" if price is not None else "sin precio"
+            checks.append({"criterion": "Presupuesto", "ok": ok, "detail": detail})
+        cap = s.get("capacity", 0)
+        checks.append({"criterion": "Capacidad", "ok": cap >= people, "detail": f"{cap} para {people} personas"})
+        if location and location not in ("cualquiera", "cualquier") and s.get("location"):
+            ok = location in _norm(str(s.get("location", "")))
+            checks.append({"criterion": "Ubicación", "ok": ok, "detail": s.get("location") or "sin ubicación"})
+        if prefs.get("internet"):
+            ok = bool(s.get("internet", s.get("wifi"))) or "internet" in amen or "wifi" in amen
+            checks.append({"criterion": "Internet", "ok": ok, "detail": "sí" if ok else "no"})
+        for n in needs:
+            ok = _norm(n) in amen
+            checks.append({"criterion": n, "ok": ok, "detail": "incluido" if ok else "no incluido"})
+        met = sum(c["ok"] for c in checks)
+        score = round(100 * met / max(1, len(checks)))
+        waste = max(0, cap - people)  # evitar recomendar un espacio sobredimensionado
+        ranked.append({"id": s.get("id"), "name": s.get("name"), "price": price, "capacity": cap,
+                       "location": s.get("location"), "score": score,
+                       "meets_all": met == len(checks), "checks": checks,
+                       "_key": (-met, waste, price if price is not None else 1e18)})
+    ranked.sort(key=lambda r: r["_key"])
+    for r in ranked:
+        r.pop("_key")
+    return ranked
+
+
+def recommend_ranked(prefs: Dict, ranking: List[Dict]) -> Dict:
+    """Recomendacion del modo local a partir de la comparacion por criterios."""
+    best = ranking[0]
+    ok = [c["criterion"].lower() for c in best["checks"] if c["ok"]]
+    fail = [c["criterion"].lower() for c in best["checks"] if not c["ok"]]
+    if best["meets_all"]:
+        price = f" y tiene el precio más conveniente (${best['price']:,.0f})" if best["price"] is not None else ""
+        reason = (f"{best['name']} cumple todos tus criterios ({', '.join(ok)}). "
+                  f"Entre los que cumplen, es el que mejor se ajusta a tu grupo{price}.")
+    else:
+        reason = (f"Ningún espacio cumple todo. {best['name']} es el más cercano: cumple "
+                  f"{', '.join(ok) or 'pocos criterios'}, pero no {', '.join(fail)}.")
+    tips = []
+    if PURPOSE_TIPS.get(prefs.get("purpose")):
+        tips.append(PURPOSE_TIPS[prefs["purpose"]])
+    if prefs.get("budget") and best["price"] is not None and best["price"] <= prefs["budget"]:
+        tips.append(f"Te sobran ${prefs['budget'] - best['price']:,.0f} del presupuesto para servicios adicionales.")
+    if not best["meets_all"]:
+        tips.append("Prueba ampliar el presupuesto, cambiar la ubicación o quitar algún servicio obligatorio.")
+    return {
+        "recommended_space_id": best["id"],
+        "confidence": round(best["score"] / 100 * (0.9 if best["meets_all"] else 0.5), 2),
+        "reasoning": reason,
+        "alternatives": [r["id"] for r in ranking[1:3]],
+        "tips": tips or ["Reserva con anticipación en horas pico."],
+    }
+
+
+# ---------------------------------------------------------------- LAB 14: descripciones con opciones
+WORD_LIMITS = {"corta": 40, "media": 80, "larga": 120}
+
+_TXT = {
+    "es": {
+        "open": {"profesional": "{name} es un espacio de trabajo diseñado para la productividad{loc}.",
+                 "cercano": "¿Buscas un lugar cómodo para trabajar{loc}? {name} es para ti.",
+                 "juvenil": "¡Dile adiós al trabajo aburrido! {name} es el spot ideal para crear{loc}.",
+                 "premium": "{name} redefine la experiencia de trabajo{loc} con un ambiente exclusivo y sofisticado."},
+        "cap": "Tiene capacidad para {cap} personas",
+        "amen": " y cuenta con {amen}",
+        "aud": {"freelancers": "Perfecto para freelancers que necesitan concentración y flexibilidad.",
+                "empresas": "Ideal para equipos de empresa que necesitan reunirse y presentar a clientes.",
+                "estudiantes": "Una gran opción para estudiantes que preparan proyectos y trabajos en grupo.",
+                "nomadas": "Pensado para nómadas digitales que necesitan buena conexión y un ambiente agradable."},
+        "extra": ["El ambiente es tranquilo, iluminado y fácil de adaptar a tu forma de trabajar.",
+                  "Su ubicación facilita llegar rápido y concentrarte en lo que importa."],
+        "price": "Desde ${price} COP.",
+        "cta": {"web": "Reserva hoy y empieza a trabajar mejor.",
+                "instagram": "📍 Reserva por mensaje directo y ven a conocerlo ✨",
+                "whatsapp": "Escríbenos por WhatsApp y te ayudamos con tu reserva 👋"},
+    },
+    "en": {
+        "open": {"profesional": "{name} is a workspace designed for productivity{loc}.",
+                 "cercano": "Looking for a comfortable place to work{loc}? {name} is for you.",
+                 "juvenil": "Say goodbye to boring work! {name} is the perfect spot to create{loc}.",
+                 "premium": "{name} redefines the work experience{loc} with an exclusive, sophisticated setting."},
+        "cap": "It fits {cap} people",
+        "amen": " and offers {amen}",
+        "aud": {"freelancers": "Perfect for freelancers who need focus and flexibility.",
+                "empresas": "Ideal for company teams that meet and present to clients.",
+                "estudiantes": "A great option for students working on group projects.",
+                "nomadas": "Built for digital nomads who need fast internet and a pleasant setting."},
+        "extra": ["The atmosphere is quiet, bright and easy to adapt to the way you work.",
+                  "Its location makes it easy to arrive quickly and focus on what matters."],
+        "price": "From ${price} COP.",
+        "cta": {"web": "Book today and start working better.",
+                "instagram": "📍 Book via DM and come visit us ✨",
+                "whatsapp": "Message us on WhatsApp and we will help you book 👋"},
+    },
+}
+
+
+def describe_options(d: Dict) -> str:
+    """Plantilla (NO es IA) que cambia segun tono, publico, extension, idioma y canal."""
+    lang = d.get("language") if d.get("language") in _TXT else "es"
+    t = _TXT[lang]
+    loc = ((" en " if lang == "es" else " in ") + d["location"]) if d.get("location") else ""
+    amen = ", ".join(a.lower() if lang == "es" else a for a in d.get("amenities", [])[:5])
+    parts = [t["open"].get(d.get("tone"), t["open"]["profesional"]).format(name=d["name"], loc=loc),
+             t["cap"].format(cap=d["capacity"]) + (t["amen"].format(amen=amen) if amen else "") + "."]
+    length = d.get("length", "media")
+    if length != "corta":
+        parts.append(t["aud"].get(d.get("audience"), t["aud"]["freelancers"]))
+    if length == "larga":
+        parts.extend(t["extra"])
+    if d.get("price"):
+        parts.append(t["price"].format(price=f"{d['price']:,.0f}".replace(",", ".")))
+    parts.append(t["cta"].get(d.get("channel"), t["cta"]["web"]))
+    text = " ".join(parts)
+    if d.get("channel") == "instagram":
+        tags = ["#Coworking", "#TrabajoRemoto" if lang == "es" else "#RemoteWork"]
+        if d.get("location"):
+            city = re.sub(r"[^A-Za-z0-9]", "", _norm(d["location"].split(",")[0]).title())
+            if city:
+                tags.append("#" + city)
+        text += "\n\n" + " ".join(tags)
+    return text

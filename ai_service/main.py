@@ -11,7 +11,7 @@ import os
 from datetime import date, datetime, timedelta
 from itertools import count
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List, Literal, Optional
 
 import uvicorn
 from fastapi import FastAPI, HTTPException
@@ -418,14 +418,12 @@ class SpaceDescriptionRequest(BaseModel):
     capacity: int = Field(..., ge=1, le=500)
     price: Optional[float] = Field(None, ge=0)
     amenities: List[str] = Field(default_factory=list, max_length=20)
-
-
-def _for_local(prefs: Dict, spaces: List[Dict]):
-    """Adapta el formato del LAB 14 (price, capacity) al del modo local (price_per_hour, people)."""
-    prefs = {"hours": 1, "people": prefs.get("capacity", prefs.get("people", 1)),
-             "notes": "internet" if prefs.get("internet") else "", **prefs}
-    spaces = [{"price_per_hour": s.get("price", 0), "capacity": 1, **s} for s in spaces]
-    return prefs, spaces
+    # Opciones de redacción (todas opcionales, con valor por defecto)
+    tone: Literal["profesional", "cercano", "juvenil", "premium"] = "profesional"
+    audience: Literal["freelancers", "empresas", "estudiantes", "nomadas"] = "freelancers"
+    length: Literal["corta", "media", "larga"] = "media"
+    language: Literal["es", "en"] = "es"
+    channel: Literal["web", "instagram", "whatsapp"] = "web"
 
 
 # --------------------------------------------------
@@ -433,8 +431,13 @@ def _for_local(prefs: Dict, spaces: List[Dict]):
 # --------------------------------------------------
 @app.post("/ai/recommend", tags=["LAB 14 - IA"])
 async def ai_recommend(request: RecommendationRequest):
-    """Recomienda el espacio más adecuado según las preferencias (OpenAI)."""
+    """Recomienda el espacio más adecuado según las preferencias (OpenAI).
+
+    Además, el backend compara TODOS los espacios contra cada criterio (`ranking`)
+    para verificar la recomendación: la IA sugiere, el backend comprueba.
+    """
     prefs, spaces = request.user_preferences, request.available_spaces
+    ranking = local.rank_spaces(prefs, spaces)
     if ai_enabled():
         try:
             rec = await ai.recommend_space(prefs, spaces)
@@ -443,14 +446,17 @@ async def ai_recommend(request: RecommendationRequest):
             logger.exception("Error en OpenAI /ai/recommend")
             raise HTTPException(500, "No fue posible generar la recomendación")
     else:
-        rec, src = local.recommend(*_for_local(prefs, spaces)), "local"
+        rec, src = local.recommend_ranked(prefs, ranking), "local"
 
     ids = {str(s.get("id")) for s in spaces}
     rec_id = str(rec.get("recommended_space_id"))
+    checked = next((r for r in ranking if str(r["id"]) == rec_id), None)
     return {
         "recommendation": rec,
         "recommended_space": next((s for s in spaces if str(s.get("id")) == rec_id), None),
         "valid_id": rec_id in ids,  # el modelo no garantiza que el id exista
+        "meets_all_criteria": bool(checked and checked["meets_all"]),
+        "ranking": ranking,
         "source": src,
     }
 
@@ -503,12 +509,11 @@ async def ai_generate_description(space: SpaceDescriptionRequest):
             logger.exception("Error en OpenAI /ai/generate-description")
             raise HTTPException(500, "No fue posible generar la descripción")
     else:
-        text = (f"{space.name}: espacio de coworking"
-                f"{' en ' + space.location if space.location else ''} para hasta {space.capacity} personas"
-                f"{', con ' + ', '.join(space.amenities) if space.amenities else ''}. "
-                "(Texto de plantilla: configure OPENAI_API_KEY para generarlo con IA.)")
-        src = "local"
-    return {"name": space.name, "description": text, "source": src}
+        text, src = local.describe_options(data), "local"
+    options = {k: data[k] for k in ("tone", "audience", "length", "language", "channel")}
+    words = len([w for w in text.split() if not w.startswith("#")])  # los hashtags no cuentan
+    return {"name": space.name, "description": text, "words": words,
+            "word_limit": local.WORD_LIMITS[space.length], "options": options, "source": src}
 
 
 # --------------------------------------------------
