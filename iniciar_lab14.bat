@@ -2,7 +2,7 @@
 chcp 65001 >nul
 echo ========================================================
 echo  LAB 13/14 - Coworking AI Service (OpenAI + Azure)
-echo  Swagger: http://127.0.0.1:8000/docs
+echo  Interfaz: http://127.0.0.1:8000/taller7   Swagger: /docs
 echo ========================================================
 cd /d "%~dp0ai_service"
 if not exist .env (
@@ -11,6 +11,6 @@ if not exist .env (
   echo.
 )
 python -m pip install -q -r requirements.txt
-start "" http://127.0.0.1:8000/docs
+start "" http://127.0.0.1:8000/taller7
 python -m uvicorn main:app --reload --port 8000
 pause

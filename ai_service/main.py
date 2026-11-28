@@ -170,6 +170,12 @@ def index():
     return (BASE_DIR / "templates" / "index.html").read_text(encoding="utf-8")
 
 
+@app.get("/taller7", response_class=HTMLResponse, tags=["LAB 14 - IA"])
+def taller7():
+    """Interfaz del Taller 7 (LAB 13 + LAB 14)."""
+    return (BASE_DIR / "templates" / "taller7.html").read_text(encoding="utf-8")
+
+
 @app.get("/health")
 def health():
     return {"status": "healthy", "service": "ai-service", "model": ai.MODEL,

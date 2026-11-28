@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taller 7 · IA Coworking</title>
+<style>
+  :root{
+    --bg:#f5f7fb; --card:#fff; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --soft:#f1f5f9;
+    --brand:#4f46e5; --brand-soft:#eef2ff; --ok:#047857; --ok-soft:#ecfdf5; --bad:#b91c1c; --bad-soft:#fef2f2;
+    --warn:#b45309; --warn-soft:#fffbeb; --code:#0f172a; --code-ink:#dbeafe;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{ --bg:#0b1020; --card:#131a2e; --ink:#e5e7eb; --muted:#94a3b8; --line:#253049; --soft:#1b2440;
+      --brand:#818cf8; --brand-soft:#1e2350; --ok:#34d399; --ok-soft:#0f2a22; --bad:#f87171; --bad-soft:#2a1414;
+      --warn:#fbbf24; --warn-soft:#2a2210; --code:#070b16; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  header{background:linear-gradient(120deg,#1e1b4b,#312e81 60%,#4338ca);color:#fff;padding:34px 16px 30px}
+  .wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+  header .wrap{padding:0}
+  .kicker{font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.8;font-weight:700}
+  h1{margin:6px 0 8px;font-size:clamp(24px,4vw,34px);line-height:1.2}
+  header p{margin:0;max-width:760px;opacity:.9}
+  .status{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+  .st{font-size:12.5px;font-weight:700;padding:5px 11px;border-radius:99px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25)}
+  .st.on::before{content:"● ";color:#6ee7b7} .st.off::before{content:"● ";color:#fcd34d}
+  .links{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+  .links a{color:#fff;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);padding:8px 14px;border-radius:10px;text-decoration:none;font-weight:600;font-size:14px}
+  .links a:hover{background:rgba(255,255,255,.24)}
+  main{padding:26px 0 60px}
+  .flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12.5px;margin:0 0 22px}
+  .flow .n{background:var(--brand-soft);color:var(--brand);font-weight:700;padding:5px 10px;border-radius:8px}
+  .flow .a{color:var(--muted)}
+  h2{font-size:20px;margin:30px 0 4px} h2 small{font-size:13px;color:var(--muted);font-weight:600;margin-left:6px}
+  .sub{color:var(--muted);margin:0 0 14px;font-size:14px}
+  .grid{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:18px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;min-width:0}
+  label{display:block;font-size:13px;font-weight:700;margin:12px 0 5px}
+  .in{width:100%;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:10px 12px;font:inherit}
+  textarea.in{resize:vertical}
+  .mono{font:12.5px/1.5 ui-monospace,Consolas,monospace}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .btn{display:inline-block;border:0;background:var(--brand);color:#fff;font:inherit;font-weight:700;padding:11px 16px;border-radius:10px;cursor:pointer;width:100%;margin-top:14px}
+  .btn:disabled{opacity:.6;cursor:wait}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .chip{border:1px solid var(--line);background:var(--soft);color:var(--ink);font:inherit;font-size:13px;padding:6px 10px;border-radius:99px;cursor:pointer}
+  .empty{color:var(--muted);font-size:14px;padding:30px 10px;text-align:center}
+  .err{background:var(--bad-soft);color:var(--bad);padding:10px 12px;border-radius:10px;font-size:14px}
+  .src{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:99px;display:inline-block}
+  .src.real{background:var(--ok-soft);color:var(--ok)} .src.local{background:var(--warn-soft);color:var(--warn)}
+  .big{font-size:30px;font-weight:800;margin:4px 0 8px}
+  .bar{display:grid;grid-template-columns:80px 1fr 42px;gap:8px;align-items:center;font-size:13px;margin:6px 0}
+  .bar .t{height:9px;background:var(--soft);border-radius:99px;overflow:hidden} .bar .t i{display:block;height:100%}
+  .asp{display:flex;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:10px;padding:8px 11px;margin:6px 0;font-size:14px}
+  .tag{font-size:13px;background:var(--soft);border:1px solid var(--line);padding:4px 9px;border-radius:7px}
+  h4{margin:16px 0 6px;font-size:14px}
+  .desc{font-size:16px;line-height:1.7;border-left:4px solid var(--brand);padding:6px 14px;margin:12px 0}
+  pre{background:var(--code);color:var(--code-ink);padding:12px;border-radius:10px;overflow:auto;font-size:12px;max-height:320px;margin:0}
+  details{margin-top:12px} summary{cursor:pointer;font-size:13px;color:var(--muted)}
+  table{width:100%;border-collapse:collapse;font-size:14px} td,th{text-align:left;padding:8px;border-bottom:1px solid var(--line)}
+  code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:12.5px}
+  .meta{font-size:12px;color:var(--muted);margin-top:10px}
+  .spin{display:inline-block;width:13px;height:13px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:s 1s linear infinite;vertical-align:-2px;margin-right:6px}
+  @keyframes s{to{transform:rotate(360deg)}}
+  @media (max-width:860px){ .grid{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="kicker">Taller 7 · LAB 13 + LAB 14</div>
+    <h1>Análisis de comentarios con Azure AI Language y endpoints de IA en FastAPI</h1>
+    <p>El servicio <code style="background:rgba(255,255,255,.15);color:#fff">ai-service</code> recibe la solicitud, la valida y la
+      delega: los comentarios van a <b>Azure AI Language</b> y las recomendaciones y descripciones a <b>OpenAI</b>.</p>
+    <div class="status" id="status"><span class="st">Consultando /health…</span></div>
+    <div class="links">
+      <a href="/docs" target="_blank" rel="noopener">Swagger /docs ↗</a>
+      <a href="/health" target="_blank" rel="noopener">/health ↗</a>
+      <a href="https://github.com/YutamasPRO/modulo3/blob/main/LAB13_14_explicacion.md" target="_blank" rel="noopener">Explicación ↗</a>
+      <a href="https://github.com/YutamasPRO/modulo3/tree/main/ai_service" target="_blank" rel="noopener">Código ↗</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="flow">
+    <span class="n">Usuario</span><span class="a">→</span><span class="n">FastAPI main.py</span><span class="a">→</span>
+    <span class="n">azure_client.py</span><span class="a">→</span><span class="n">Azure AI Language</span><span class="a">·</span>
+    <span class="n">openai_client.py</span><span class="a">→</span><span class="n">OpenAI</span>
+  </div>
+
+  <!-- 1. Comentarios -->
+  <h2>1 · Analizar comentario <small>POST /ai/analyze-feedback · LAB 13</small></h2>
+  <p class="sub">Sentimiento general, confianza, aspectos (opinion mining) y frases clave. El correo no se envía a Azure.</p>
+  <div class="grid">
+    <div class="card">
+      <label for="fbText">Comentario del usuario</label>
+      <textarea class="in" id="fbText" rows="5" maxlength="5000">El espacio es excelente, tiene internet rápido y las instalaciones son cómodas, pero la atención al cliente es muy lenta.</textarea>
+      <div class="chips">
+        <button class="chip" data-fb="pos">Ejemplo positivo</button>
+        <button class="chip" data-fb="neg">Ejemplo negativo</button>
+        <button class="chip" data-fb="mix">Ejemplo mixto</button>
+      </div>
+      <div class="row">
+        <div><label for="fbSpace">space_id</label><input class="in" id="fbSpace" value="SPACE001"></div>
+        <div><label for="fbEmail">user_email (opcional)</label><input class="in" id="fbEmail" placeholder="no se envía a Azure"></div>
+      </div>
+      <button class="btn" id="fbBtn">Analizar comentario</button>
+    </div>
+    <div class="card" id="fbOut"><div class="empty">El resultado del análisis aparecerá aquí.</div></div>
+  </div>
+
+  <!-- 2. Recomendación -->
+  <h2>2 · Recomendar espacio <small>POST /ai/recommend · LAB 14</small></h2>
+  <p class="sub">Preferencias del usuario y espacios disponibles (JSON de la guía, puedes editarlo).</p>
+  <div class="grid">
+    <div class="card">
+      <label for="recJson">Solicitud (JSON)</label>
+      <textarea class="in mono" id="recJson" rows="16"></textarea>
+      <button class="btn" id="recBtn">Pedir recomendación</button>
+    </div>
+    <div class="card" id="recOut"><div class="empty">La recomendación aparecerá aquí.</div></div>
+  </div>
+
+  <!-- 3. Descripción -->
+  <h2>3 · Generar descripción <small>POST /ai/generate-description · LAB 14</small></h2>
+  <p class="sub">Descripción comercial del espacio a partir de sus datos.</p>
+  <div class="grid">
+    <div class="card">
+      <label for="dName">Nombre</label><input class="in" id="dName" value="Coworking Centro">
+      <label for="dLoc">Ubicación</label><input class="in" id="dLoc" value="Mocoa, Putumayo">
+      <div class="row">
+        <div><label for="dCap">Capacidad</label><input class="in" id="dCap" type="number" min="1" value="4"></div>
+        <div><label for="dPrice">Precio (COP)</label><input class="in" id="dPrice" type="number" min="0" step="10000" value="350000"></div>
+      </div>
+      <label for="dAm">Servicios (separados por coma)</label>
+      <input class="in" id="dAm" value="Internet de alta velocidad, Aire acondicionado, Sala de reuniones, Cafetería">
+      <button class="btn" id="dBtn">Generar descripción</button>
+    </div>
+    <div class="card" id="dOut"><div class="empty">La descripción aparecerá aquí.</div></div>
+  </div>
+
+  <!-- 4. Endpoints -->
+  <h2>4 · Endpoints del servicio</h2>
+  <p class="sub">También se pueden probar en la documentación interactiva <a href="/docs" target="_blank" rel="noopener">Swagger /docs</a>.</p>
+  <div class="card">
+    <table>
+      <tr><th>Método</th><th>Ruta</th><th>Función</th><th>Proveedor</th></tr>
+      <tr><td>GET</td><td><code>/health</code></td><td>Estado del servicio</td><td>—</td></tr>
+      <tr><td>POST</td><td><code>/ai/analyze-feedback</code></td><td>analyze_sentiment() + extract_key_phrases()</td><td>Azure AI Language</td></tr>
+      <tr><td>POST</td><td><code>/ai/recommend</code></td><td>recommend_space()</td><td>OpenAI</td></tr>
+      <tr><td>POST</td><td><code>/ai/generate-description</code></td><td>generate_space_description()</td><td>OpenAI</td></tr>
+    </table>
+  </div>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pct = v => `${Math.round((v || 0) * 100)}%`;
+const raw = o => `<details><summary>Ver JSON devuelto</summary><pre>${esc(JSON.stringify(o, null, 2))}</pre></details>`;
+const SENT = { positive:["Positivo","var(--ok)"], negative:["Negativo","var(--bad)"], neutral:["Neutral","var(--muted)"], mixed:["Mixto","var(--warn)"] };
+const SRC = { azure:["Respuesta de Azure AI Language","real"], openai:["Respuesta de OpenAI","real"], local:["Modo local · faltan las claves","local"] };
+const srcTag = s => { const [t, c] = SRC[s] || [s, "local"]; return `<span class="src ${c}">${esc(t)}</span>`; };
+
+async function call(btn, out, path, body){
+  const label = btn.textContent; btn.disabled = true; btn.innerHTML = `<span class="spin"></span>Procesando…`;
+  const t0 = performance.now();
+  try{
+    const r = await fetch(path, { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body) });
+    const d = await r.json().catch(() => ({}));
+    if(!r.ok){ const e = d.detail; throw new Error(`HTTP ${r.status}: ` + (Array.isArray(e) ? e.map(x => x.msg).join(", ") : (e || r.statusText))); }
+    d._ms = Math.round(performance.now() - t0); return d;
+  }catch(e){ out.innerHTML = `<div class="err">${esc(e.message)}</div>`; return null; }
+  finally{ btn.disabled = false; btn.textContent = label; }
+}
+
+/* ---- estado ---- */
+fetch("/health").then(r => r.json()).then(h => {
+  $("#status").innerHTML = `
+    <span class="st on">Servicio activo</span>
+    <span class="st ${h.azure_configured ? "on" : "off"}">Azure: ${h.azure_configured ? "configurado" : "modo local"}</span>
+    <span class="st ${h.openai_key_configured ? "on" : "off"}">OpenAI: ${h.openai_key_configured ? "configurado" : "modo local"}</span>`;
+}).catch(() => $("#status").innerHTML = `<span class="st off">No se pudo consultar /health</span>`);
+
+/* ---- 1. comentarios ---- */
+const FB = {
+  pos: "El coworking es excelente: el internet es muy rápido, las sillas son cómodas y el personal es muy amable.",
+  neg: "La conexión a internet es muy lenta, la sala estaba sucia y la atención del personal fue pésima.",
+  mix: "El espacio de coworking es excelente. La conexión a internet es muy rápida, pero las sillas son incómodas y la atención del personal es demasiado lenta.",
+};
+document.querySelectorAll("[data-fb]").forEach(b => b.onclick = () => $("#fbText").value = FB[b.dataset.fb]);
+$("#fbBtn").onclick = async () => {
+  const out = $("#fbOut");
+  const body = { text: $("#fbText").value.trim(), space_id: $("#fbSpace").value.trim() || null };
+  if($("#fbEmail").value.trim()) body.user_email = $("#fbEmail").value.trim();
+  const d = await call($("#fbBtn"), out, "/ai/analyze-feedback", body); if(!d) return;
+  const s = d.sentiment, [lbl, col] = SENT[s.sentiment] || [s.sentiment, "var(--ink)"];
+  const bars = ["positive","neutral","negative"].map(k => `<div class="bar"><span>${SENT[k][0]}</span>
+      <div class="t"><i style="width:${pct(s.confidence[k])};background:${SENT[k][1]}"></i></div><b>${pct(s.confidence[k])}</b></div>`).join("");
+  const asp = (s.aspects || []).map(a => { const [al, ac] = SENT[a.sentiment] || [a.sentiment, "var(--ink)"];
+      return `<div class="asp"><span><b>${esc(a.aspect)}</b>${(a.opinions||[]).length ? " — " + esc(a.opinions.join(", ")) : ""}</span><b style="color:${ac}">${al}</b></div>`; }).join("")
+      || '<div class="empty" style="padding:10px">No se identificaron aspectos concretos.</div>';
+  out.innerHTML = `${srcTag(d.source)}
+    <div class="meta" style="margin-top:12px">Sentimiento general</div><div class="big" style="color:${col}">${lbl}</div>
+    <h4>Confianza (0–1, mostrada en %)</h4>${bars}
+    <h4>Aspectos identificados</h4>${asp}
+    <h4>Frases clave</h4><div class="chips">${(d.key_phrases||[]).map(k => `<span class="tag">${esc(k)}</span>`).join("")}</div>
+    <div class="meta">${d._ms} ms · space_id ${esc(d.space_id)}</div>${raw(d)}`;
+};
+
+/* ---- 2. recomendación ---- */
+$("#recJson").value = JSON.stringify({
+  user_preferences: { budget: 500000, location: "Mocoa", capacity: 4, internet: true },
+  available_spaces: [
+    { id: "SPACE001", name: "Coworking Centro", price: 350000, capacity: 4, internet: true },
+    { id: "SPACE002", name: "Coworking Premium", price: 600000, capacity: 8, internet: true } ] }, null, 2);
+$("#recBtn").onclick = async () => {
+  const out = $("#recOut"); let body;
+  try{ body = JSON.parse($("#recJson").value); }catch{ out.innerHTML = `<div class="err">El JSON no es válido.</div>`; return; }
+  const d = await call($("#recBtn"), out, "/ai/recommend", body); if(!d) return;
+  const r = d.recommendation || {}, s = d.recommended_space;
+  out.innerHTML = `${srcTag(d.source)}
+    <div class="meta" style="margin-top:12px">Espacio recomendado</div>
+    <div class="big">${esc(s ? s.name : r.recommended_space_id)}</div>
+    <div class="chips"><span class="tag">id ${esc(r.recommended_space_id)}</span>
+      ${s && s.price != null ? `<span class="tag">$${Number(s.price).toLocaleString("es-CO")}</span>` : ""}
+      ${s && s.capacity != null ? `<span class="tag">${esc(s.capacity)} personas</span>` : ""}
+      <span class="src ${d.valid_id ? "real" : "local"}">${d.valid_id ? "✔ El id existe en la lista" : "✖ El id no existe en la lista"}</span></div>
+    <h4>Razón</h4><p style="margin:0">${esc(r.reasoning)}</p>
+    ${(r.alternatives||[]).length ? `<h4>Alternativas</h4><div class="chips">${r.alternatives.map(a => `<span class="tag">${esc(a)}</span>`).join("")}</div>` : ""}
+    ${(r.tips||[]).length ? `<h4>Consejos</h4><ul style="margin:0;padding-left:20px">${r.tips.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
+    <div class="meta">${d._ms} ms</div>${raw(d)}`;
+};
+
+/* ---- 3. descripción ---- */
+$("#dBtn").onclick = async () => {
+  const out = $("#dOut");
+  const body = { name: $("#dName").value.trim(), location: $("#dLoc").value.trim() || null,
+    capacity: Number($("#dCap").value), price: $("#dPrice").value === "" ? null : Number($("#dPrice").value),
+    amenities: $("#dAm").value.split(",").map(x => x.trim()).filter(Boolean) };
+  const d = await call($("#dBtn"), out, "/ai/generate-description", body); if(!d) return;
+  out.innerHTML = `${srcTag(d.source)}<div class="desc">${esc(d.description)}</div>
+    <div class="meta">${d.description.split(/\s+/).length} palabras · ${d._ms} ms</div>${raw(d)}`;
+};
+</script>
+</body>
+</html>

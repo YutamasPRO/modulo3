@@ -145,11 +145,11 @@ uvicorn main:app --reload        # o doble clic en iniciar_lab14.bat
 
 | Qué | Local | Desplegado en Render |
 |---|---|---|
-| Interfaz web (pestaña **☺ Comentarios IA**) | http://127.0.0.1:8000/ | `https://coworking-ai-service.onrender.com/` |
-| Swagger (documentación interactiva) | http://127.0.0.1:8000/docs | `https://coworking-ai-service.onrender.com/docs` |
-| Salud | http://127.0.0.1:8000/health | `https://coworking-ai-service.onrender.com/health` |
+| **Interfaz del Taller 7** | http://127.0.0.1:8000/taller7 | https://coworking-ai-service.onrender.com/taller7 |
+| Swagger (documentación interactiva) | http://127.0.0.1:8000/docs | https://coworking-ai-service.onrender.com/docs |
+| Salud | http://127.0.0.1:8000/health | https://coworking-ai-service.onrender.com/health |
 
-La pestaña **Comentarios IA** (`templates/index.html`) permite:
+La página `/taller7` (`templates/taller7.html`) permite (también está como pestaña **☺ Comentarios IA** en `/`):
 - Escribir un comentario (o usar ejemplos positivo / negativo / mixto) y analizarlo con `POST /ai/analyze-feedback`:
   muestra el sentimiento general, barras de confianza en %, los aspectos con su opinión y las frases clave.
 - Probar con un clic `GET /health`, `POST /ai/recommend`, `POST /ai/generate-description` y la validación `422`,
